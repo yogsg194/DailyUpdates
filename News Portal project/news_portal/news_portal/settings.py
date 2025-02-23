@@ -39,6 +39,12 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'news_app',
     'django_admin_material',
+
+    'django.contrib.sites',
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google',
 ]
 
 MIDDLEWARE = [
@@ -49,7 +55,47 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+
+    'allauth.account.middleware.AccountMiddleware',
+
 ]
+
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+
+SITE_ID = 1
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/'
+
+# Google OAuth2 settings
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'APP': {
+            'client_id': '94594563308-4fo1k4rs4j06qenik1qpb9mti82cmb5e.apps.googleusercontent.com',
+            'secret': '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',
+            'key': ''
+        },
+        'SCOPE': [
+            'profile',
+            'email',
+        ],
+        'AUTH_PARAMS': {
+            'access_type': 'online',
+        }
+    }
+}
+
+ACCOUNT_ADAPTER = "allauth.account.adapter.DefaultAccountAdapter"
+SOCIALACCOUNT_ADAPTER = "allauth.socialaccount.adapter.DefaultSocialAccountAdapter"
+
+# Auto sign-up without extra form
+# SOCIALACCOUNT_AUTO_SIGNUP = True  
+# ACCOUNT_EMAIL_REQUIRED = True  
+# ACCOUNT_USERNAME_REQUIRED = False  
+# SOCIALACCOUNT_EMAIL_REQUIRED = True  
+# SOCIALACCOUNT_EMAIL_VERIFICATION = "none"  
 
 ROOT_URLCONF = 'news_portal.urls'
 

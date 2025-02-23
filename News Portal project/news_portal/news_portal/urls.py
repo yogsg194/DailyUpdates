@@ -19,6 +19,7 @@ from django.conf.urls.static import static
 from django.urls import path,include
 from . import settings
 from news_app import views
+
 urlpatterns = [
  path('admin/', admin.site.urls),
  path("",views.home,name="home"),
@@ -29,5 +30,7 @@ urlpatterns = [
  path("signup",views.signup,name="signup"),
  path('logout/', views.logout, name='logout'),
  path("category/<str:category>/", views.category_news, name="category_news"),
+
+ path('accounts/', include('allauth.urls')),
 
 ]+static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)
