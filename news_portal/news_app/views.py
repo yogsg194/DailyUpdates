@@ -118,8 +118,8 @@ API_KEY = "62b915cb9bd540d28a6d93fa078bb66f"  # Replace with your actual NewsAPI
 NEWS_API_URL = "https://newsapi.org/v2/top-headlines"
 categories = {
         "entertainment": "https://www.avenga.com/wp-content/uploads/2024/10/Trends-in-the-Media-and-Entertainment-Industry.png",
-        "science": "https://i.ytimg.com/vi/9ZdNopKi7M0/maxresdefault.jpg",
-        "technology": "https://www.feedough.com/wp-content/uploads/2020/08/what-is-marketing-1024x572.webp",
+        "science": "https://img.freepik.com/free-vector/hand-drawn-science-education-background_23-2148499325.jpg",
+        "technology": "https://i.ytimg.com/vi/9ZdNopKi7M0/maxresdefault.jpg",
         "sports": "https://t3.ftcdn.net/jpg/02/78/42/76/360_F_278427683_zeS9ihPAO61QhHqdU1fOaPk2UClfgPcW.jpg",
         "travel": "https://thetourwala.com/wp-content/uploads/2024/12/F.jpg",
         "fashion": "https://trendyartideas.com/wp-content/uploads/2025/01/What-Is-Fashion-Illustration.jpg",
