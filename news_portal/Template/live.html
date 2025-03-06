@@ -1,0 +1,21 @@
+{% extends 'Navbar.html' %}
+{% load static %}
+
+{% block cs %}
+<link rel="stylesheet" href="{% static 'login.css' %}?{% now 'U' %}" />
+{% endblock %}
+
+{% block cont %}
+<div class="live-stream-container" style="text-align: center; margin-top: 20px;">
+    <h1>Live Stream</h1>
+    <iframe 
+        width="560" 
+        height="315" 
+        src="https://www.youtube.com/embed/live_stream?channel=UCxxxxxxxxxxx" 
+        frameborder="0" 
+        allow="autoplay; encrypted-media" 
+        allowfullscreen
+        style="width: 100%; max-width: 800px; height: 450px;">
+    </iframe>
+</div>
+{% endblock %}

@@ -83,7 +83,7 @@
 
     <form method="POST" class="mt-3">
       {% csrf_token %}
-      <div class="mb-3">
+      <div class="mb-3" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
         <label for="email" class="form-label">Email address</label>
         <input
           type="email"
@@ -94,7 +94,7 @@
           required
         />
       </div>
-      <div class="mb-3">
+      <div class="mb-3" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
         <label for="password" class="form-label">Password</label>
         <input
           type="password"
@@ -108,12 +108,12 @@
 
       <button
         type="submit"
-        class="btn btn-success w-100 shadow-lg mt-4 text-center" style="background-color: #563aa9; color: white; border: none;">
+        class="btn btn-success w-100 shadow-lg mt-4 text-center" style="background-color: #563aa9; color: white; border: none;font-family: 'Times New Roman', Times, serif; font-weight: bold;">
         <h5>LOGIN IN</h5>
       </button>
     </form>
 
-    <div class="social-login text-center">
+    <div class="social-login text-center" style="font-family: 'Times New Roman', Times, serif; font-weight: bold;">
       <a href="{% provider_login_url 'google' %}" class="google-login-btn">
           <button type="submit" class="btn w-100 shadow-lg mt-4 text-center"
               style="background-color: #563aa9; color: white; border: none; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px;">
@@ -126,10 +126,10 @@
   
   
 
-    <div class="text-center mt-3">
+    <div class="text-center mt-3" style="text-align: left; font-family: 'Times New Roman', Times, serif;">
       <a href="#">Forgot your password?</a>
     </div>
-    <div class="text-center mt-2 mb-3 mt-3">
+    <div class="text-center mt-2 mb-3 mt-3" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
       <span>Need an Account? <a href="signup">Sign Up</a></span>
     </div>
 

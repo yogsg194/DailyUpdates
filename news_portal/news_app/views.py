@@ -9,6 +9,11 @@ from datetime import datetime
 import requests
 from django.shortcuts import render
 from django.core.cache import cache
+from .models import LiveStream
+
+def live_stream(request):
+    return render(request, 'news_portal/live.html')
+
 
 def is_valid_image(url):
     """Check if the image URL is valid and accessible."""
@@ -22,39 +27,81 @@ def is_valid_image(url):
     except requests.RequestException:
         return False  # Return False if request fails
 
+from .models import BlogPost  # Import your blog model
+from PIL import Image
+import io
+
+def is_valid_image(url):
+    """Utility to check if the image URL points to a valid image."""
+    try:
+        response = requests.get(url, timeout=5)
+        response.raise_for_status()
+        image = Image.open(io.BytesIO(response.content))
+        return True
+    except Exception:
+        return False
+
 def home(request):
-    """Fetch latest news, filter out articles without valid images, and return only 6 articles."""
-    
+    """Fetch latest news, filter out articles without valid images, and return only 6 articles.
+       Also fetch latest blogs to show on the home page.
+       Handle cases where the BlogPost table may not exist yet (initial migrations).
+    """
     # Check if news is cached (Avoids frequent API calls)
     cached_news = cache.get("latest_news")
     if cached_news:
-        return render(request, "home.html", {"news_data": cached_news})
+        try:
+            blogs = BlogPost.objects.all().order_by('-created_at')[:8]
+        except OperationalError:
+            blogs = []  # Handle missing BlogPost table gracefully
+        return render(request, "home.html", {"news_data": cached_news, "blogs": blogs})
 
     API_KEY = "62b915cb9bd540d28a6d93fa078bb66f"
-    url = f"https://newsapi.org/v2/top-headlines?country=us&sortBy=publishedAt&pageSize=6&apiKey={API_KEY}"
+    url = f"https://newsapi.org/v2/top-headlines?country=us&sortBy=publishedAt&pageSize=9&apiKey={API_KEY}"
     
     try:
-        response = requests.get(url, timeout=5)  # Set timeout to avoid hanging
-        response.raise_for_status()  # Raise error if request fails
-        articles = response.json().get("articles", [])  # Extract articles
+        response = requests.get(url, timeout=5)
+        response.raise_for_status()
+        articles = response.json().get("articles", [])
     except requests.RequestException:
-        articles = []  # If request fails, return an empty list
+        articles = []
 
-    # Filter news articles that have a valid image
+    # Filter articles with valid images
     filtered_news = [article for article in articles if article.get("urlToImage") and is_valid_image(article["urlToImage"])]
 
-    # Cache the filtered news for 1 hour (3600 seconds)
+    # Cache the filtered news for 1 hour
     cache.set("latest_news", filtered_news, timeout=3600)
 
-    return render(request, "home.html", {"news_data": filtered_news})
+    # Fetch blogs safely, handle missing table
+    try:
+        blogs = BlogPost.objects.all().order_by('-created_at')[:8]
+    except OperationalError:
+        blogs = []  # Handle missing BlogPost table gracefully
+
+    return render(request, "home.html", {"news_data": filtered_news, "blogs": blogs})
+
 
 
 
 
 def stories(request):
     return render(request,"stories.html")
+from .models import BlogPost
+
 def blog(request):
-    return render(request,"blog.html")
+    if request.method == 'POST':
+        title = request.POST['title']
+        content = request.POST['content']
+        image = request.FILES['image']  # File upload comes from request.FILES
+
+        BlogPost.objects.create(
+            title=title,
+            content=content,
+            image=image
+        )
+        # return redirect('blog_list')  # Redirect to blog list page (you can change this)
+
+    return render(request, 'blog.html')  # Make sure your template is named correctly
+
     
 # Login view
 def login(request):
@@ -162,41 +209,66 @@ def logout(request):
 
 
 def weather(request):
-    weather_data = None
-    error_message = None
-    location = request.GET.get('location') or 'Mumbai'
+    api_key = 'd403a052b05f42a2a2492739250203'
+    location = request.GET.get('location', 'Mumbai')  # Default to Multan
 
-    if location:
-        api_key = ' 4d50fe32eecb4d3e870160506250902'  # Replace with your actual key
-        forecast_url = f"http://api.weatherapi.com/v1/forecast.json?key={api_key}&q={location}&days=8&aqi=no&alerts=no"
+    url = f'http://api.weatherapi.com/v1/forecast.json?key={api_key}&q={location}&days=7&aqi=no&alerts=no'
 
-        try:
-            response = requests.get(forecast_url)
-            data = response.json()
+    try:
+        response = requests.get(url)
+        data = response.json()
 
-            if response.status_code == 200 and 'forecast' in data:
-                # Skip today and only take the next 7 days
-                forecast_days = data['forecast']['forecastday'][1:8]
+        if response.status_code != 200 or 'error' in data:
+            return render(request, 'weather.html', {
+                'error_message': data.get('error', {}).get('message', 'Unable to fetch weather data.'),
+                'location': location
+            })
 
-                weather_data = {
-                    'location': data['location']['name'],
-                    'forecast': [
-                        {
-                            'date': datetime.strptime(day['date'], "%Y-%m-%d").strftime("%A, %d %b"),  # Format date
-                            'temperature': day['day']['avgtemp_c'],
-                            'condition': day['day']['condition']['text'],
-                            'icon': day['day']['condition']['icon'],
-                            'humidity': day['day']['avghumidity'],
-                            'wind_speed': day['day']['maxwind_kph']
-                        }
-                        for day in forecast_days
-                    ]
-                }
-            else:
-                error_message = data.get("error", {}).get("message", "City not found.")
+        location_name = data['location']['name']
+        current = data['current']
+        forecast = data['forecast']['forecastday']
+        print(data)
+        # 7-day forecast
+        weekly_forecast = [
+            {
+                "day": datetime.strptime(day['date'], "%Y-%m-%d").strftime("%A"),
+                "date": datetime.strptime(day['date'], "%Y-%m-%d").strftime("%d %b"),
+                "temp": round(day['day']['avgtemp_c']),
+                "condition": day['day']['condition']['text'],
+                "icon": day['day']['condition']['icon']
+            }
+            for day in forecast
+        ]
 
-        except requests.exceptions.RequestException as e:
-            error_message = f"Error fetching weather data: {e}"
+        # Today's hourly forecast
+        hourly_forecast = forecast[0]['hour']
+        hourly_forecast_data = [
+            {
+                "time": datetime.strptime(hour['time'], "%Y-%m-%d %H:%M").strftime("%I %p"),
+                "temp": round(hour['temp_c']),
+                "condition": hour['condition']['text'],
+                "icon": hour['condition']['icon']
+            }
+            for hour in hourly_forecast[:8]  # Show next 8 hours
+        ]
 
-    return render(request, "weather.html", {'weather_data': weather_data, 'error_message': error_message})
+        context = {
+            "location": location_name,
+            "date": datetime.now().strftime("%d.%m.%Y"),
+            "current_temp": round(current['temp_c']),
+            "feels_like": round(current['feelslike_c']),
+            "current_condition": current['condition']['text'],
+            "wind_speed": current['wind_kph'],
+            "humidity": current['humidity'],
+            "current_time": datetime.now().strftime("%I:%M %p"),
+            "weekly_forecast": weekly_forecast,
+            "hourly_forecast": hourly_forecast_data
+        }
+        
+        return render(request, 'weather.html', context)
 
+    except requests.RequestException as e:
+        return render(request, 'weather.html', {
+            'error_message': f"Error connecting to weather service: {e}",
+            'location': location
+        })

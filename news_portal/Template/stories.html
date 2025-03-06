@@ -3,9 +3,10 @@
 
 {% block cont %}
 <div class="container">
-  <h2 class="text-center mt-4">News Categories</h2>
+  <h2 class="text-center mt-2" style="font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: bold; color: #1e1d1d; text-transform: uppercase; letter-spacing: 2px; text-shadow: 4px 4px 5px rgba(0, 0, 0, 0.3);">
+    News Categories</h2>
   
-  <div class="row row-cols-1 row-cols-md-3 g-4 mt-3">
+  <div class="row row-cols-1 row-cols-md-3 g-4 mt-3" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
     {% for category, image_url in categories.items %}
     <div class="col">
       <a href="{% url 'category_news' category=category %}" class="text-decoration-none">

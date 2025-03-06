@@ -13,4 +13,19 @@ class User(models.Model):
         return check_password(raw_password, self.password)
 
     class Meta:
-        db_table = 'User'  # Set custom table name here
+        db_table = 'Users'  # Set custom table name here
+    
+class BlogPost(models.Model):
+    title = models.CharField(max_length=200)
+    content = models.TextField()
+    image = models.ImageField(upload_to='blog_images/')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+class LiveStream(models.Model):
+    title = models.CharField(max_length=255)
+    embed_code = models.TextField(help_text="Paste the full YouTube embed code here.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.title    
+

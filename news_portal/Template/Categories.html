@@ -1,29 +1,116 @@
-{% extends 'Navbar.html' %}
-{% load static %}
+{% extends 'Navbar.html' %} {% load static %} {% block cont %}
+<style>
+  body {
+    background: linear-gradient(
+      to right,
+      #1e3c72,
+      #2a5298
+    ); /* Elegant gradient */
+    color: white;
+    font-family: "Poppins", sans-serif;
+  }
 
-{% block cont %}
+  .container {
+    padding: 50px 20px;
+  }
+
+  .news-heading {
+    text-align: center;
+    margin-bottom: 40px;
+    text-transform: capitalize;
+    font-size: 2rem;
+    font-weight: bold;
+  }
+
+  .card {
+    border: none;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  .card img {
+    height: 200px;
+    object-fit: cover;
+  }
+
+  .card-body {
+    background: white;
+    color: #333;
+    padding: 20px;
+    border-top: 4px solid #007bff;
+  }
+
+  .card-title {
+    font-size: 1.2rem;
+    font-weight: bold;
+  }
+
+  .card-text {
+    font-size: 0.95rem;
+    color: #555;
+  }
+
+  .btn-primary {
+    background-color: #007bff;
+    border: none;
+    transition: background 0.3s ease;
+  }
+
+  .btn-primary:hover {
+    background-color: #0056b3;
+  }
+
+  .btn-secondary {
+    display: block;
+    width: max-content;
+    margin: 30px auto 0;
+    font-weight: bold;
+  }
+</style>
+
 <div class="container">
-  <h2 class="text-center mt-4 text-capitalize">{{ category }} News</h2>
-  
-  <div class="row row-cols-1 row-cols-md-3 g-4 mt-3">
+  <h2 class="news-heading">{{ category }} News</h2>
+
+  <div class="row row-cols-1 row-cols-md-3 g-4">
     {% for article in articles %}
     <div class="col">
       <div class="card">
         {% if article.urlToImage %}
-          <img src="{{ article.urlToImage }}" class="card-img-top" alt="{{ article.title }}">
+        <img
+          src="{{ article.urlToImage }}"
+          class="card-img-top"
+          alt="{{ article.title }}"
+        />
         {% else %}
-          <img src="{% static 'default-news.jpg' %}" class="card-img-top" alt="No Image">
+        <img
+          src="{% static 'default-news.jpg' %}"
+          class="card-img-top"
+          alt="No Image"
+        />
         {% endif %}
         <div class="card-body">
           <h5 class="card-title">{{ article.title }}</h5>
-          <p class="card-text">{{ article.description|default:"No description available." }}</p>
-          <a href="{{ article.url }}" target="_blank" class="btn btn-primary">Read More</a>
+          <p class="card-text">
+            {{ article.description|default:"No description available." }}
+          </p>
+          <a href="{{ article.url }}" target="_blank" class="btn btn-primary"
+            >Read More</a
+          >
         </div>
       </div>
     </div>
     {% endfor %}
   </div>
-  
-  <a href="{% url 'news_categories' %}" class="btn btn-secondary mt-4">Back to Categories</a>
+
+  <a href="{% url 'news_categories' %}" class="btn btn-secondary"
+    >Back to Categories</a
+  >
 </div>
 {% endblock %}

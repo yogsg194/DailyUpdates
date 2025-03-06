@@ -30,7 +30,7 @@ urlpatterns = [
  path("signup",views.signup,name="signup"),
  path('logout/', views.logout, name='logout'),
  path("category/<str:category>/", views.category_news, name="category_news"),
-
+ path('live/', views.live_stream, name='live'),
  path('accounts/', include('allauth.urls')),
 
 ]+static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)

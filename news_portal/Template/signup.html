@@ -48,7 +48,7 @@
       Sign Up</h2>
   <form method="POST" class="mt-3">
     {% csrf_token %}
-    <div class="mb-3">
+    <div class="mb-3" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
       <label for="name" class="form-label">Name</label>
       <input
         type="text"
@@ -59,7 +59,7 @@
         required
       />
     </div>
-    <div class="mb-3">
+    <div class="mb-3" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
       <label for="email" class="form-label">Email address</label>
       <input
         type="email"
@@ -70,7 +70,7 @@
         required
       />
     </div>
-    <div class="mb-3">
+    <div class="mb-3" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
       <label for="password" class="form-label">Password</label>
       <input
         type="password"
@@ -82,7 +82,7 @@
       />
     </div>
 
-    <button type="submit" class="btn btn-success w-100 shadow-lg mt-4 text-center" style="background-color: #563aa9; color: white; border: none;">
+    <button type="submit" class="btn btn-success w-100 shadow-lg mt-4 text-center" style="background-color: #563aa9; color: white; border: none;font-family: 'Times New Roman', Times, serif;">
       <h5>SIGN UP</h5>
   </button>
   </form>
@@ -91,7 +91,7 @@
   <div class="alert alert-danger mt-3" role="alert">{{ error_message }}</div>
   {% endif %}
 
-  <div class="text-center mt-2 mb-3 mt-3">
+  <div class="text-center mt-2 mb-3 mt-3" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
     <a href="{% url 'login' %}" style="color: rgb(59, 24, 237);"style>SIGN IN</a>
   </div>
 </div></div>
