@@ -62,7 +62,7 @@
       <div class="carousel-item">
         <img
           style="height: 35rem; object-position: cover"
-          src="https://i3.wp.com/s3.india.com/wp-content/uploads/2023/02/IND-vs-AUS-Test-2.jpg?strip=all"
+          src="https://akm-img-a-in.tosshub.com/indiatoday/images/story/202210/india_wins-sixteen_nine.jpeg?VersionId=l8DVMmPSrHyOgJ0X_w1zqBBiIHXBe4o4&size=690:388"
           class="d-block w-100"
           alt="..."
         />
@@ -139,10 +139,11 @@
 <div class="carousel-container">
   <div id="blogCarousel" class="carousel slide" data-bs-ride="carousel">
     <div class="carousel-inner">
-      {% for blog in blogs %} {% if forloop.counter0|divisibleby:4 %}
+      {% for blog in blogs %} 
+      {% if forloop.counter0|divisibleby:4 %}
       <div class="carousel-item {% if forloop.first %}active{% endif %}">
         <div class="row">
-          {% endif %}
+      {% endif %}
           <div class="col-md-3">
             <div class="card h-100">
               <img
@@ -156,13 +157,17 @@
                 <p class="text-muted">
                   Published on {{ blog.created_at|date:"M d, Y" }}
                 </p>
+                <a href="{% url 'blog_detail' title=blog.title %}" class="btn btn-dark">
+                  Read More
+                </a>                
               </div>
             </div>
           </div>
-          {% if forloop.counter|divisibleby:4 or forloop.last %}
+      {% if forloop.counter|divisibleby:4 or forloop.last %}
         </div>
       </div>
-      {% endif %} {% empty %}
+      {% endif %} 
+      {% empty %}
       <p class="text-center">No blog posts available.</p>
       {% endfor %}
     </div>
@@ -176,6 +181,7 @@
     </button>
   </div>
 </div>
+
 
 <!-- Footer -->
 <footer class="bg-dark text-white pt-5 pb-4" style="text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold;">

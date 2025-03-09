@@ -21,6 +21,16 @@ class BlogPost(models.Model):
     image = models.ImageField(upload_to='blog_images/')
     created_at = models.DateTimeField(auto_now_add=True)
 
+class Comment(models.Model):
+    blog = models.ForeignKey(BlogPost, on_delete=models.CASCADE, related_name='comments')
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'Comment by {self.name} on {self.blog.title}'
+
 class LiveStream(models.Model):
     title = models.CharField(max_length=255)
     embed_code = models.TextField(help_text="Paste the full YouTube embed code here.")
@@ -29,3 +39,4 @@ class LiveStream(models.Model):
     def __str__(self):
         return self.title    
 
+ 

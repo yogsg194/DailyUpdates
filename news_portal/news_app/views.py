@@ -1,9 +1,13 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.hashers import make_password, check_password
 from django.contrib import messages
 from .models import User
 import requests
 from datetime import datetime
+from .models import Comment
+from .forms import CommentForm
+
+
 
 # Home page view
 import requests
@@ -12,8 +16,7 @@ from django.core.cache import cache
 from .models import LiveStream
 
 def live_stream(request):
-    return render(request, 'news_portal/live.html')
-
+    return render(request, 'live.html')
 
 def is_valid_image(url):
     """Check if the image URL is valid and accessible."""
@@ -272,3 +275,24 @@ def weather(request):
             'error_message': f"Error connecting to weather service: {e}",
             'location': location
         })
+
+def blog_detail(request, title):
+    blog = get_object_or_404(BlogPost, title=title)
+    comments = blog.comments.all()
+
+    if request.method == 'POST':
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.blog = blog
+            comment.save()
+            return redirect('blog_detail', title=title)
+    else:
+        form = CommentForm()
+
+    context = {
+        'blog': blog,
+        'comments': comments,
+        'form': form,
+    }
+    return render(request, 'blog_detail.html', context)

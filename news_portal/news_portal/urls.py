@@ -31,6 +31,7 @@ urlpatterns = [
  path('logout/', views.logout, name='logout'),
  path("category/<str:category>/", views.category_news, name="category_news"),
  path('live/', views.live_stream, name='live'),
+ path('blog/<str:title>/', views.blog_detail, name='blog_detail'),
  path('accounts/', include('allauth.urls')),
 
 ]+static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)
