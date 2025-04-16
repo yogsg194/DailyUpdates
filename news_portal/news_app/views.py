@@ -213,7 +213,7 @@ def logout(request):
 
 def weather(request):
     api_key = 'd403a052b05f42a2a2492739250203'
-    location = request.GET.get('location', 'Mumbai')  # Default to Multan
+    location = request.GET.get('location', 'Mumbai')  # Default to Mumbai
 
     url = f'http://api.weatherapi.com/v1/forecast.json?key={api_key}&q={location}&days=7&aqi=no&alerts=no'
 
