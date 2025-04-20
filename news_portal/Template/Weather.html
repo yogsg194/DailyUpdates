@@ -1,0 +1,223 @@
+{% extends 'Navbar.html' %} {% load static %} {% block cont %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Weather App</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f5f5f5;
+        padding: 20px;
+      }
+
+      .container {
+        display: flex;
+        justify-content: space-between;
+        max-width: 1200px;
+        margin: 0 auto;
+        gap: 20px;
+      }
+
+      /* Left Main Section (Expanded) */
+      .main-weather {
+        background-color: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        flex: 1; /* This expands to take more space */
+        min-width: 600px;
+      }
+
+      form {
+        display: flex;
+        justify-content: flex-start;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      form input {
+        padding: 8px;
+        font-size: 14px;
+        flex: 1;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+      }
+
+      form button {
+        padding: 8px 15px;
+        border: 1px solid #ccc;
+        background-color: #007bff;
+        color: white;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      .current-weather {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .current-weather h1 {
+        font-size: 28px;
+        margin: 10px 0;
+      }
+
+      .current-weather h2 {
+        font-size: 36px;
+        margin: 10px 0;
+      }
+
+      .current-weather p {
+        font-size: 16px;
+        margin: 5px 0;
+      }
+
+      .weekly-forecast {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        flex-wrap: wrap;
+      }
+
+      .day-card {
+        background: #f0f0f0;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+        flex: 1;
+        min-width: 150px;
+        max-width: 180px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      }
+
+      .day-card img {
+        width: 40px;
+        height: 40px;
+      }
+
+      .day-card strong {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 16px;
+      }
+
+      .day-card p {
+        font-size: 14px;
+      }
+
+      /* Right Sidebar (Fixed Width) */
+      .sidebar {
+        background-color: white;
+        padding: 20px;
+        width: 400px;
+        border-radius: 12px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .sidebar h2 {
+        font-size: 22px;
+        margin-bottom: 10px;
+      }
+
+      .hourly-forecast {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+      }
+
+      .hour-card {
+        background: #f0f0f0;
+        padding: 10px;
+        border-radius: 8px;
+        text-align: center;
+      }
+
+      .hour-card img {
+        width: 30px;
+        height: 30px;
+      }
+
+      /* Responsive Layout */
+      @media (max-width: 1000px) {
+        .container {
+          flex-direction: column;
+          align-items: center;
+        }
+        .main-weather {
+          width: 100%;
+          min-width: unset;
+        }
+        .sidebar {
+          width: 100%;
+          margin-top: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container" style="text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
+      <!-- Left Side: Main Weather Section -->
+      <div class="main-weather">
+        <form method="get" action="">
+          <input
+            type="text"
+            name="location"
+            placeholder="Enter city"
+            value="{{ location }}"
+          />
+          <button type="submit">Search</button>
+        </form>
+
+        <div class="current-weather" style="text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
+          <h1>{{ location }}</h1>
+          <p>{{ date }} - {{ current_time }}</p>
+          <h2>{{ current_temp }}°</h2>
+          <p>{{ current_condition }}</p>
+          <p>💨 {{ wind_speed }} kph | 💧 {{ humidity }}%</p>
+          <p>Feels like: {{ feels_like }}°</p>
+        </div>
+
+        <div class="weekly-forecast" style="text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
+          {% for day in weekly_forecast %}
+          <div class="day-card">
+            <strong>{{ day.day }}</strong>
+            <p>{{ day.date }}</p>
+            <img src="{{ day.icon }}" alt="{{ day.condition }}" />
+            <p>{{ day.temp }}°</p>
+            <p>{{ day.condition }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Right Side: Sidebar with Hourly Forecast -->
+      <div class="sidebar" style="text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
+        <h2 style="margin: 0;">{{ greeting }}</h2>
+        <p style="margin: 5px 0; font-size: 18px;">{{ current_time }}</p>
+        <h2 style="margin: 10px 0; font-size: 36px; font-weight: bold;">{{ current_temp }}°</h2>
+        <p style="margin: 5px 0; font-size: 18px;">{{ current_condition }}</p>
+        <p style="margin: 5px 0; font-size: 16px;">💨 {{ wind_speed }} kph | 💧 {{ humidity }}%</p>
+        <p style="margin: 5px 0; font-size: 16px;">Feels like: {{ feels_like }}°</p>
+
+        <h3>Hourly Forecast</h3>
+        <div class="hourly-forecast">
+          {% for hour in hourly_forecast %}
+          <div class="hour-card">
+            <p>{{ hour.time }}</p>
+            <img src="{{ hour.icon }}" alt="{{ hour.condition }}" />
+            <p>{{ hour.temp }}°</p>
+            <p>{{ hour.condition }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
+{% endblock %}

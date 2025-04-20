@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>News Portal</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC"
+      crossorigin="anonymous"
+    />
+    <style>
+      .navrbar-nav a {
+        color: black;
+        font-size: 1rem;
+        font-weight: 600;
+        font-family: algerian;
+      }
+      .nav-link:hover {
+        color: blue !important;
+        margin-bottom: 1px solid black !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <nav
+        class="navbar navbar-expand-lg navbar-light bg-light"
+        style="background-color: rgb(55, 58, 234)"
+      >
+        <div class="container-fluid" >
+          <a class="navbar-brand" href="#" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">NEWS PORTAL</a>
+          <button
+            class="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarNavAltMarkup"
+            aria-controls="navbarNavAltMarkup"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="navbarNavAltMarkup" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
+            <div class="navbar-nav ms-auto">
+              <a class="nav-link" aria-current="page" href="/">HOME</a>
+              <a class="nav-link" aria-current="page" href="/stories">CATEGORIZE</a>
+              <a class="nav-link" aria-current="page" href="/weather">WEATHER</a>
+              <a class="nav-link" aria-current="page" href="/live">LIVE NEWS</a>
+
+              {% if request.session.user_name %}
+
+              <!-- If user is logged in -->
+              <a class="nav-link" aria-current="page" href="/blog"              
+              >CREATE BLOG</a
+            >
+              <span
+                class="btn me-2"
+                style="color: black; background-color: lavender"
+                >{{ request.session.user_name }}</span
+              >
+          
+              <form
+                action="{% url 'logout' %}"
+                method="POST"
+                style="display: inline"
+              >
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Logout</button>
+              </form>
+              {% else %}
+              <!-- If user is not logged in -->
+              <a
+                class="nav-link btn btn-primary"
+                style="color: white"
+                href="{% url 'login' %}"
+                >Login</a
+              >
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </nav>
+    </div>
+
+    {% block cont %} {% endblock %}
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
+      crossorigin="anonymous"
+    ></script>
+
+    {% block scrip %} {% endblock %}
+  </body>
+</html>

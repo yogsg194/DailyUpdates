@@ -1,0 +1,25 @@
+{% extends 'Navbar.html' %}
+{% load static %}
+
+{% block cont %}
+<div class="container">
+  <h2 class="text-center mt-2" style="font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: bold; color: #1e1d1d; text-transform: uppercase; letter-spacing: 2px; text-shadow: 4px 4px 5px rgba(0, 0, 0, 0.3);">
+    News Categories</h2>
+  
+  <div class="row row-cols-1 row-cols-md-3 g-4 mt-3" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
+    {% for category, image_url in categories.items %}
+    <div class="col">
+      <a href="{% url 'category_news' category=category %}" class="text-decoration-none">
+        <div class="card text-center">
+          <img src="{{ image_url }}" class="card-img-top" alt="{{ category }}" style="height: 200px; object-fit: cover;">
+          <div class="card-body">
+            <h5 class="card-title text-capitalize">{{ category }}</h5>
+            <p class="card-text">Click to see latest news in {{ category }}</p>
+          </div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

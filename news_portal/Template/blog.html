@@ -1,0 +1,89 @@
+{% extends 'Navbar.html' %} {% load static %} {% block cs %}
+<link rel="stylesheet" href="{% static 'stories.css' %}?{% now 'U' %}" />
+<style>
+  .blog-form {
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 20px;
+    background-color: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+  }
+
+  .blog-form input,
+  .blog-form textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+  }
+
+  .blog-form button {
+    padding: 10px 20px;
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+
+  .blog-form button:hover {
+    background-color: #218838;
+  }
+</style>
+{% endblock %} {% block cont %}
+<div class="container mt-5">
+  <div class="card shadow-sm">
+   <div class="card-header bg-primary text-white text-center" style="font-family: 'Times New Roman', sans-serif;">
+    <h4 class="mb-0" style="font-weight: bold; letter-spacing: 1px;">Upload Blogs Here</h4>
+</div>
+
+    <div class="card-body" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
+      <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label for="title" class="form-label">Title</label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            class="form-control"
+            placeholder="Enter blog title"
+            required
+          />
+        </div>
+
+        <div class="mb-3">
+          <label for="content" class="form-label">Content</label>
+          <textarea
+            id="content"
+            name="content"
+            class="form-control"
+            rows="5"
+            placeholder="Enter blog content"
+            required
+          ></textarea>
+        </div>
+
+        <div class="mb-3">
+          <label for="image" class="form-label">Upload Image</label>
+          <input
+            type="file"
+            id="image"
+            name="image"
+            class="form-control"
+            accept="image/*"
+            required
+          />
+        </div>
+
+        <div class="d-grid">
+          <button type="submit" class="btn btn-success">Upload Blog</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
