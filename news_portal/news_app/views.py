@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.hashers import make_password, check_password
+from django.contrib.auth import logout as auth_logout
 from django.contrib import messages
 from .models import User
 import requests
@@ -202,12 +203,8 @@ def category_news(request, category):
 
 # Logout view
 def logout(request):
-    try:
-        del request.session['user_name']
-        del request.session['user_email']
-    except KeyError:
-        pass
-    return redirect('home')  # Redirect to home after logout
+    logout(request)  # Use Django's built-in logout function
+    return redirect('/')  # Redirect to home after logout
 
 
 def weather(request):
