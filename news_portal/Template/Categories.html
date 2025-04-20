@@ -74,9 +74,8 @@
     font-weight: bold;
   }
 </style>
-
-<div class="container">
-  <h2 class="news-heading">{{ category }} News</h2>
+<div class="container" >
+  <h2 class="news-heading" style="text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold;">{{ category }} News</h2>
 
   <div class="row row-cols-1 row-cols-md-3 g-4">
     {% for article in articles %}
@@ -100,17 +99,23 @@
           <p class="card-text">
             {{ article.description|default:"No description available." }}
           </p>
-          <a href="{{ article.url }}" target="_blank" class="btn btn-primary"
-            >Read More</a
-          >
+          <a href="{{ article.url }}" target="_blank" class="btn btn-primary" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">Read More</a>
         </div>
       </div>
     </div>
     {% endfor %}
+  </div class="mb-3">
+  <div class="mb-3" style="text-align: center;">
+    <a href="{% url 'news_categories' %}" 
+       class="btn btn-secondary" 
+       style="font-family: 'Times New Roman', Times, serif; 
+              font-weight: bold; 
+              font-size: 20px; 
+              padding: 15px 30px; 
+              border-radius: 8px; 
+              display: inline-block;">
+       Back to Categories
+    </a>
   </div>
-
-  <a href="{% url 'news_categories' %}" class="btn btn-secondary"
-    >Back to Categories</a
-  >
 </div>
 {% endblock %}

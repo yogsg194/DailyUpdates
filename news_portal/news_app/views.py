@@ -5,7 +5,6 @@ from .models import User
 import requests
 from datetime import datetime
 from .models import Comment
-from .forms import CommentForm
 
 
 
@@ -213,7 +212,7 @@ def logout(request):
 
 def weather(request):
     api_key = 'd403a052b05f42a2a2492739250203'
-    location = request.GET.get('location', 'Mumbai')  # Default to Mumbai
+    location = request.GET.get('location', 'Mumbai')  # Default city
 
     url = f'http://api.weatherapi.com/v1/forecast.json?key={api_key}&q={location}&days=7&aqi=no&alerts=no'
 
@@ -228,9 +227,23 @@ def weather(request):
             })
 
         location_name = data['location']['name']
+        localtime_str = data['location']['localtime']
+        localtime = datetime.strptime(localtime_str, "%Y-%m-%d %H:%M")
+
         current = data['current']
         forecast = data['forecast']['forecastday']
-        print(data)
+
+        # Greeting based on local time
+        hour = localtime.hour
+        if 5 <= hour < 12:
+            greeting = "Good Morning"
+        elif 12 <= hour < 17:
+            greeting = "Good Afternoon"
+        elif 17 <= hour < 21:
+            greeting = "Good Evening"
+        else:
+            greeting = "Good Night"
+
         # 7-day forecast
         weekly_forecast = [
             {
@@ -243,8 +256,7 @@ def weather(request):
             for day in forecast
         ]
 
-        # Today's hourly forecast
-        hourly_forecast = forecast[0]['hour']
+        # Today's hourly forecast (first 8 hours)
         hourly_forecast_data = [
             {
                 "time": datetime.strptime(hour['time'], "%Y-%m-%d %H:%M").strftime("%I %p"),
@@ -252,22 +264,23 @@ def weather(request):
                 "condition": hour['condition']['text'],
                 "icon": hour['condition']['icon']
             }
-            for hour in hourly_forecast[:8]  # Show next 8 hours
+            for hour in forecast[0]['hour'][:8]
         ]
 
         context = {
             "location": location_name,
-            "date": datetime.now().strftime("%d.%m.%Y"),
+            "date": localtime.strftime("%d.%m.%Y"),
+            "current_time": localtime.strftime("%I:%M %p"),
+            "greeting": greeting,
             "current_temp": round(current['temp_c']),
             "feels_like": round(current['feelslike_c']),
             "current_condition": current['condition']['text'],
             "wind_speed": current['wind_kph'],
             "humidity": current['humidity'],
-            "current_time": datetime.now().strftime("%I:%M %p"),
             "weekly_forecast": weekly_forecast,
             "hourly_forecast": hourly_forecast_data
         }
-        
+
         return render(request, 'weather.html', context)
 
     except requests.RequestException as e:
@@ -281,18 +294,22 @@ def blog_detail(request, title):
     comments = blog.comments.all()
 
     if request.method == 'POST':
-        form = CommentForm(request.POST)
-        if form.is_valid():
-            comment = form.save(commit=False)
-            comment.blog = blog
-            comment.save()
+        name = request.POST.get('name')
+        email = request.POST.get('email')
+        message = request.POST.get('message')
+
+        # Basic validation (optional, you can add more)
+        if name and email and message:
+            Comment.objects.create(
+                blog=blog,
+                name=name,
+                email=email,
+                message=message
+            )
             return redirect('blog_detail', title=title)
-    else:
-        form = CommentForm()
 
     context = {
         'blog': blog,
         'comments': comments,
-        'form': form,
     }
     return render(request, 'blog_detail.html', context)
