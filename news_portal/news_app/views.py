@@ -91,19 +91,29 @@ def stories(request):
 from .models import BlogPost
 
 def blog(request):
+
+    if not (
+        request.user.is_authenticated
+        or request.session.get('user_name')
+    ):
+        messages.error(request, "Please login to create a blog.")
+        return redirect('login')
+
     if request.method == 'POST':
         title = request.POST['title']
         content = request.POST['content']
-        image = request.FILES['image']  # File upload comes from request.FILES
+        image = request.FILES['image']
 
         BlogPost.objects.create(
             title=title,
             content=content,
             image=image
         )
-        # return redirect('blog_list')  # Redirect to blog list page (you can change this)
 
-    return render(request, 'blog.html')  # Make sure your template is named correctly
+        messages.success(request, "Blog created successfully!")
+        return redirect('home')
+
+    return render(request, 'blog.html')
 
     
 # Login view
@@ -203,8 +213,8 @@ def category_news(request, category):
 
 # Logout view
 def logout(request):
-    logout(request)  # Use Django's built-in logout function
-    return redirect('/')  # Redirect to home after logout
+    auth_logout(request)
+    return redirect('home')
 
 
 def weather(request):

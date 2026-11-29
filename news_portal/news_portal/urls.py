@@ -32,7 +32,7 @@ urlpatterns = [
  path("category/<str:category>/", views.category_news, name="category_news"),
  path('live/', views.live_stream, name='live'),
  path('blog/<str:title>/', views.blog_detail, name='blog_detail'),
- path("language",views.langugae,name="language"),
+ #path("language",views.language,name="language"),
  path('accounts/', include('allauth.urls')),
 
 ]+static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)
