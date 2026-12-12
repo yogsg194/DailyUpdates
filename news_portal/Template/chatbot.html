@@ -1,0 +1,7 @@
+<button class="primary launch" data-chat>✦ Ask AI</button>
+<dialog id="chat" aria-label="DailyUpdates AI">
+<div class="row"><strong>✦ DailyUpdates AI</strong><button id="clear">Clear</button><button aria-label="Minimize" data-close>−</button><button aria-label="Close" data-close>×</button></div>
+<small>AI uses limited headline snippets. Verify facts. Messages go to Google. Keep personal information out.</small>
+<div id="log" role="log">What would you like to understand?</div>
+<div class="row"><button data-ask>Top news today</button><button data-ask>Latest technology</button><button data-ask>Sports news</button><button id="simple">Explain simply</button></div>
+<form id="ask">{% csrf_token %}<textarea rows="2" aria-label="News question" placeholder="Ask about the news…" required maxlength="{{ max_input }}"></textarea><div class="row"><select aria-label="Response language"><option>English</option><option>Hindi</option><option>Hinglish</option></select><button class="primary">Send ↑</button></div></form></dialog>

@@ -20,17 +20,29 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-(&$@i6!4w4y5so605du7-wr040@cdo6y-v5t*r%hk5)%2&uwxz'
+from dotenv import load_dotenv
+from django.core.management.utils import get_random_secret_key
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
-
+load_dotenv(BASE_DIR / '.env')
+DEBUG = os.getenv('DEBUG','true').lower() == 'true'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY') or (get_random_secret_key() if DEBUG else '')
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS','localhost,127.0.0.1').split(',')
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL')
+NEWS_API_KEY = os.getenv('NEWS_API_KEY')
+WEATHER_API_KEY = os.getenv('WEATHER_API_KEY')
+AI_SESSION = int(os.getenv('AI_SESSION',4))
+AI_IP = int(os.getenv('AI_IP',8))
+AI_DAILY = int(os.getenv('AI_DAILY',20))
+AI_INPUT = int(os.getenv('AI_INPUT',500))
+AI_OUTPUT = int(os.getenv('AI_OUTPUT',600))
+AI_TIMEOUT = int(os.getenv('AI_TIMEOUT',15000))
+if os.getenv('CACHE_URL'):
+    CACHES = {'default': {'BACKEND':'django.core.cache.backends.redis.RedisCache','LOCATION':os.environ['CACHE_URL']}}
 
 # Application definition
 
-SITE_ID = 2
+SITE_ID = int(os.getenv('SITE_ID',2))
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -47,9 +59,9 @@ INSTALLED_APPS = [
     'allauth.socialaccount.providers.google',
 ]
 
-SocialACCOUNT_PROVIDERS = {
+SOCIALACCOUNT_PROVIDERS = {
     "google": {
-        "scopes": [
+        "SCOPE": [
             "profile",
             "email",
         ],
@@ -75,10 +87,11 @@ ROOT_URLCONF = 'news_portal.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': ["Template"],
+        'DIRS': [BASE_DIR / 'Template'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
+                'news_app.views.layout',
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
@@ -152,8 +165,16 @@ AUTHENTICATION_BACKENDS = (
 )
 
 SOCIALACCOUNT_AUTO_SIGNUP = True
-SOCIALACCOUNT_LOGIN_ON_GET = True
+SOCIALACCOUNT_LOGIN_ON_GET = False
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
+
+YOUTUBE_API_KEY = os.getenv('YOUTUBE_API_KEY')
+YOUTUBE_DAILY_SEARCHES = int(os.getenv('YOUTUBE_DAILY_SEARCHES', 78))
+YOUTUBE_DAILY_REQUESTS = int(os.getenv('YOUTUBE_DAILY_REQUESTS', 900))
+YOUTUBE_CHANNEL_FILE = BASE_DIR / 'youtube_channels.txt'
+YOUTUBE_STATE_DIR = BASE_DIR / '.youtube'

@@ -1,0 +1,14 @@
+# YouTube channel ID | Language | Display name
+UCt4t-jeY85JegMlZ-E5UWtA | Hindi | Aaj Tak
+UCRWFSbif-RFENbBrSiez1DA | Hindi | ABP News
+UC9CYT9gSNLevX5ey2_6CK0Q | Hindi | NDTV India
+UCZFMm1mMw0F81Z37aaEzTUA | English | NDTV 24x7
+UCYPvAwZP8pZhSMW8qs7cVCw | English | India Today
+UCIvaYmXn910QMdemBG3v1pQ | Hindi | Zee News
+UCPP3etACgdUWvizcES1dJ8Q | Hindi | News18 India
+UC7wXt18f2iA3EDXeqAVuKng | Hindi | Republic Bharat
+UCdOSeEq9Cs2Pco7OCn2_i5w | Marathi | TV9 Marathi
+UCH7nv1A9xIrAifZJNvt7cgA | Marathi | ABP Majha
+UCKwucPzHZ7zCUIf7If-Wo1g | Hindi | DD News
+UC16niRr50-MSBwiO3YDb3RA | English | BBC News
+UCNye-wNBqNL5ZzHSJj3l8Bg | English | Al Jazeera English

@@ -20,7 +20,14 @@ from django.urls import path,include
 from . import settings
 from news_app import views
 
+from news_app.services.ai import endpoint
+
 urlpatterns = [
+ path('post/<int:pk>/', views.blog_detail, name='post'),
+ path('api/ai/chat/', endpoint, {'mode':'chat'}),
+ path('api/ai/summarize/', endpoint, {'mode':'summarize'}),
+ path('api/ai/briefing/', endpoint, {'mode':'briefing'}),
+ path('api/ai/briefing/refresh/', endpoint, {'mode':'refresh'}),
  path('admin/', admin.site.urls),
  path("",views.home,name="home"),
  path("weather",views.weather,name="weather"),
@@ -30,6 +37,7 @@ urlpatterns = [
  path("signup",views.signup,name="signup"),
  path('logout/', views.logout, name='logout'),
  path("category/<str:category>/", views.category_news, name="category_news"),
+ path('live/update/', views.live_update, name='live_update'),
  path('live/', views.live_stream, name='live'),
  path('blog/<str:title>/', views.blog_detail, name='blog_detail'),
  #path("language",views.language,name="language"),

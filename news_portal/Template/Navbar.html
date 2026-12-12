@@ -1,100 +1,20 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>News Portal</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-      integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC"
-      crossorigin="anonymous"
-    />
-    <style>
-      .navrbar-nav a {
-        color: black;
-        font-size: 1rem;
-        font-weight: 600;
-        font-family: algerian;
-      }
-      .nav-link:hover {
-        color: blue !important;
-        margin-bottom: 1px solid black !important;
-      }
-    </style>
-  </head>
-  <body>
-    <div>
-      <nav
-        class="navbar navbar-expand-lg navbar-light bg-light"
-        style="background-color: rgb(55, 58, 234)"
-      >
-        <div class="container-fluid" >
-          <a class="navbar-brand" href="#" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">NEWS PORTAL</a>
-          <button
-            class="navbar-toggler"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#navbarNavAltMarkup"
-            aria-controls="navbarNavAltMarkup"
-            aria-expanded="false"
-            aria-label="Toggle navigation"
-          >
-            <span class="navbar-toggler-icon"></span>
-          </button>
-          <div class="collapse navbar-collapse" id="navbarNavAltMarkup" style="text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold;">
-            <div class="navbar-nav ms-auto">
-              <a class="nav-link" aria-current="page" href="/">HOME</a>
-              <a class="nav-link" aria-current="page" href="/stories">CATEGORIZE</a>
-              <a class="nav-link" aria-current="page" href="/weather">WEATHER</a>
-              <a class="nav-link" aria-current="page" href="/live">LIVE NEWS</a>
-
-              {% if user.is_authenticated or request.session.user_name %}
-
-              <!-- If user is logged in -->
-              <a class="nav-link" aria-current="page" href="/blog"              
-              >CREATE BLOG</a
-            >
-              <span
-                class="btn me-2"
-                style="color: black; background-color: lavender"
-                >{% if user.is_authenticated %}
-    {{ user.get_full_name|default:user.username }}
-{% else %}
-    {{ request.session.user_name }}
-{% endif %}</span>
-          
-              <form
-                action="{% url 'logout' %}"
-                method="POST"
-                style="display: inline"
-              >
-                {% csrf_token %}
-                <button type="submit" class="btn btn-danger">Logout</button>
-              </form>
-              {% else %}
-              <!-- If user is not logged in -->
-              <a
-                class="nav-link btn btn-primary"
-                style="color: white"
-                href="{% url 'login' %}"
-                >Login</a
-              >
-              {% endif %}
-            </div>
-          </div>
-        </div>
-      </nav>
-    </div>
-
-    {% block cont %} {% endblock %}
-
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
-      integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
-      crossorigin="anonymous"
-    ></script>
-
-    {% block scrip %} {% endblock %}
-  </body>
-</html>
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="{% static 'cover.svg' %}"><title>DailyUpdates · {{ heading|default:"Stay informed" }}</title>
+<script>try{document.documentElement.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}</script>
+<link rel="stylesheet" href="{% static 'global.css' %}"><script defer src="{% static 'global.js' %}"></script>
+{% block extra_head %}{% endblock %}</head><body id="top">
+<header><nav class="wrap row">
+<a class="brand" href="/">Daily<span>Updates</span></a>
+<details class="mobile"><summary>Menu</summary><div class="pop">{% include 'links.html' %}</div></details>
+<div class="desktop row">{% include 'links.html' %}</div>
+<button id="theme" aria-label="Switch theme">◐</button>
+{% if reader %}<details><summary><b class="avatar">{{ reader|first }}</b> {{ reader|truncatechars:16 }}</summary><div class="pop">{{ reader }}<small>{{ address }}</small><a href="/blog">Create Blog</a><form method="post" action="/logout/">{% csrf_token %}<button>Log out</button></form></div></details><a class="primary desktop" href="/blog">Create Blog</a>
+{% else %}<a class="primary" href="/login">Login</a>{% endif %}
+</nav></header>
+<main class="wrap">{% for m in messages %}<p class="panel" role="status">{{ m }}</p>{% endfor %}
+{% block cont %}{% endblock %}</main>
+<footer><div class="wrap"><a href="/" class="brand">Daily<span>Updates</span></a><p>Stay informed. Stay ahead. News, forecasts and community writing.</p>
+<div class="row">{% include 'links.html' %}</div><p>{% for c in categories %}<a href="/category/{{ c }}/">{{ c|title }}</a> · {% endfor %}</p>
+© {% now "Y" %} DailyUpdates · AI summaries can be wrong. Check the sources. <a href="#top">↑ Back to top</a></div></footer>
+{% include 'chatbot.html' %}</body></html>
