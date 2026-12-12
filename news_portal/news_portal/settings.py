@@ -1,5 +1,6 @@
 """DailyUpdates development and Render settings."""
 import os
+import certifi
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -142,16 +143,27 @@ else:
         raise ImproperlyConfigured('Production requires a PostgreSQL DATABASE_URL.')
     try:
         db = dj_database_url.parse(database_url, conn_max_age=0)
+        
     except (ValueError, TypeError):
         raise ImproperlyConfigured('Invalid DATABASE_URL.') from None
+
     if not all(db.get(k) for k in ('HOST', 'NAME', 'USER', 'PASSWORD')):
         raise ImproperlyConfigured('Incomplete PostgreSQL connection details.')
+
     db['DISABLE_SERVER_SIDE_CURSORS'] = True
-    db.setdefault('OPTIONS', {}).update(sslmode='verify-full', sslrootcert='system', connect_timeout=10)
+
+    db.setdefault('OPTIONS', {}).update(
+        sslmode='verify-full',
+        sslrootcert=certifi.where(),
+        connect_timeout=10
+    )
+
     DATABASES = {'default': db}
+
     cloud = urlsplit(os.getenv('CLOUDINARY_URL', ''))
     if cloud.scheme != 'cloudinary' or not all((cloud.hostname, cloud.username, cloud.password)):
         raise ImproperlyConfigured('Production requires CLOUDINARY_URL.')
+
 
 AUTH_PASSWORD_VALIDATORS = [
     {
