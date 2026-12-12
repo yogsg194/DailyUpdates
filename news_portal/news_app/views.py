@@ -1,18 +1,25 @@
 import secrets
 from django import forms
+from django.core.cache import cache
+from django.contrib.auth.password_validation import validate_password
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.hashers import make_password
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from .services import youtube_service as youtube
 from django.middleware.csrf import rotate_token
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .models import BlogPost, Comment, LiveStream, User
-from .services.news import CATEGORIES, forecast, news
+from .services.news import CATEGORIES, digest, forecast, news
+
+
+def health(request):
+    return HttpResponse('ok', content_type='text/plain')
 
 
 def layout(request):
@@ -58,16 +65,28 @@ class Signup(Login):
     field_order = ['name', 'email', 'password']
     password = forms.CharField(min_length=8, strip=False, widget=forms.PasswordInput, max_length=128)
 
+    def clean_password(self):
+        password = self.cleaned_data['password']
+        validate_password(password)
+        return password
 
+
+@sensitive_post_parameters('password')
 def login(request, register=False):
+    if request.method == 'POST':
+        key = 'auth:' + digest(request.META.get('REMOTE_ADDR', ''))
+        cache.add(key, 0, 60)
+        if cache.incr(key) > 20:
+            return HttpResponse('Too many attempts. Please wait a minute.', status=429)
     form = (Signup if register else Login)(request.POST if request.method == 'POST' else None)
     if form.is_valid():
         values = form.cleaned_data
         account = User.objects.filter(email=values['email']).first()
         if register:
-            if not account:
-                User.objects.create(name=values['name'], email=values['email'],
-                                    password=make_password(values['password']))
+            _, created = User.objects.get_or_create(
+                email=values['email'], defaults={'name': values['name'],
+                                                  'password': make_password(values['password'])})
+            if created:
                 messages.success(request, 'Account created. Please sign in.')
                 return redirect('login')
             form.add_error('email', 'Email already registered.')
@@ -82,6 +101,7 @@ def login(request, register=False):
                   dict(form=form, register=register, heading='Create account' if register else 'Login'))
 
 
+@sensitive_post_parameters('password')
 def signup(request):
     return login(request, True)
 
@@ -99,6 +119,8 @@ class PostForm(forms.ModelForm):
 
     def clean_image(self):
         photo = self.cleaned_data['image']
+        if not hasattr(photo, 'image'):
+            return photo
         pic = photo.image
         if photo.size > 5242880 or pic.width * pic.height > 20000000 or pic.format not in ('JPEG','PNG','WEBP'):
             raise forms.ValidationError('Choose JPEG, PNG or WebP up to 5 MB and 20 megapixels.')
@@ -115,7 +137,11 @@ def blog(request):
         return redirect('login')
     form = PostForm(request.POST or None, request.FILES or None)
     if form.is_valid():
-        post = form.save()
+        try:
+            post = form.save()
+        except OSError:
+            form.add_error('image', 'Upload unavailable. Please select the image and try again.')
+            return render(request, 'blog.html', dict(form=form, heading='Create Blog'), status=503)
         messages.success(request, 'Blog published.')
         return redirect('post', pk=post.pk)
     return render(request, 'blog.html', dict(form=form, heading='Create Blog'))

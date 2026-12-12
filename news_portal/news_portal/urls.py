@@ -23,6 +23,7 @@ from news_app import views
 from news_app.services.ai import endpoint
 
 urlpatterns = [
+ path('healthz/', views.health, name='health'),
  path('post/<int:pk>/', views.blog_detail, name='post'),
  path('api/ai/chat/', endpoint, {'mode':'chat'}),
  path('api/ai/summarize/', endpoint, {'mode':'summarize'}),

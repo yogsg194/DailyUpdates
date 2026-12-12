@@ -1,6 +1,7 @@
 import tempfile
 from pathlib import Path
 from unittest.mock import Mock, patch
+from django.core.cache import cache
 
 import requests
 from django.core.files import locks
@@ -17,7 +18,7 @@ class Broadcasts(TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         directory = Path(tmp.name)
-        config = override_settings(YOUTUBE_STATE_DIR=directory)
+        config = override_settings(YOUTUBE_STATE_DIR=directory, CACHE_URL='')
         config.enable()
         self.addCleanup(config.disable)
         self.directory = directory
@@ -153,3 +154,16 @@ class Broadcasts(TestCase):
         with override_settings(YOUTUBE_CHANNEL_FILE=path):
             self.assertEqual(yt.channels(),{self.channels[0]:('Hindi','Station')})
             self.assertEqual(len(self.update()['rows']),1)
+
+    @override_settings(CACHE_URL='rediss://example.invalid',
+                       CACHES={'default':{'BACKEND':'django.core.cache.backends.locmem.LocMemCache',
+                                          'LOCATION':'isolated-youtube'}})
+    def test_shared_guide(self):
+        cache.clear()
+        with patch('news_app.services.youtube_service.writer') as writer:
+            writer.return_value.__enter__.return_value = True
+            self.assertTrue(self.update()['fresh'])
+            self.assertFalse(self.update()['fresh'])
+        self.assertEqual(self.http.call_count,14)
+        self.assertEqual(yt.read_state()['requests'],14)
+        self.assertFalse((self.directory / 'state.json').exists())

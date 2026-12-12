@@ -4,6 +4,8 @@ import math
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from django.core.cache import cache
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -110,7 +112,32 @@ def verify(candidates, allowed):
     return [found[cid] for cid in allowed if cid in found]
 
 
+@contextmanager
+def writer():
+    if settings.CACHE_URL:
+        # Use the shared service across hosts, including during rolling deploys.
+        from redis import Redis, RedisError
+        try:
+            with Redis.from_url(settings.CACHE_URL, socket_timeout=4, socket_connect_timeout=4) as client:
+                lock = client.lock('dailyupdates:youtube:writer', timeout=120)
+                acquired = lock.acquire(blocking=False)
+                try:
+                    yield acquired
+                finally:
+                    if acquired:
+                        lock.release()
+        except RedisError:
+            raise OSError('Shared guide unavailable') from None
+    else:
+        folder = settings.YOUTUBE_STATE_DIR
+        folder.mkdir(exist_ok=True)
+        with (folder / 'writer.lock').open('a+b') as handle:
+            yield locks.lock(handle, locks.LOCK_EX | locks.LOCK_NB)
+
+
 def read_state():
+    if settings.CACHE_URL:
+        return cache.get('youtube:state', {})
     path = settings.YOUTUBE_STATE_DIR / 'state.json'
     if not path.exists():
         return {}
@@ -118,6 +145,9 @@ def read_state():
 
 
 def save(state):
+    if settings.CACHE_URL:
+        cache.set('youtube:state', state, 172800)
+        return
     path = settings.YOUTUBE_STATE_DIR / 'pending.json'
     path.write_text(json.dumps(state), encoding='utf8')
     path.replace(path.with_name('state.json'))
@@ -203,10 +233,8 @@ def listing(update=False, manual_request=False):
         if not settings.YOUTUBE_API_KEY or not allowed:
             message = 'Automatic discovery is unavailable.'
         elif update:
-            folder = settings.YOUTUBE_STATE_DIR
-            folder.mkdir(exist_ok=True)
-            with (folder / 'writer.lock').open('a+b') as handle:
-                if not locks.lock(handle, locks.LOCK_EX | locks.LOCK_NB):
+            with writer() as acquired:
+                if not acquired:
                     message = 'Another viewer is refreshing the guide. Check again shortly.'
                 else:
                     state = read_state()

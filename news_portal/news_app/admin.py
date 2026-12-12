@@ -1,6 +1,7 @@
 from django.contrib import admin
 from .models import User, BlogPost
 from .models import LiveStream
+from .views import PostForm
 
 @admin.register(LiveStream)
 class LiveStreamAdmin(admin.ModelAdmin):
@@ -14,6 +15,7 @@ class UserAdmin(admin.ModelAdmin):
 
 @admin.register(BlogPost)
 class BlogPostAdmin(admin.ModelAdmin):
+    form = PostForm
     list_display = ('title', 'created_at')  # Show title and date
     search_fields = ('title',)  # Enable search by title
     list_filter = ('created_at',)  # Filter by created date

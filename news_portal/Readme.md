@@ -7,7 +7,7 @@ A Django news reader with publisher links, a multilingual AI assistant, city for
 Use Python 3.13 and Git. From Git Bash on Windows, substitute your own remote URL for REPOSITORY_URL. On another laptop, first make sure the branch and your intended changes have been pushed.
 
 ```bash
-git clone --branch frontend-redesign REPOSITORY_URL DailyUpdates
+git clone --branch production-deployment REPOSITORY_URL DailyUpdates
 cd DailyUpdates/news_portal
 py -3.13 -m venv venv
 source venv/Scripts/activate
@@ -22,12 +22,12 @@ Use .env.example as a guide. Create .env beside manage.py **only if absent**. Pr
 | --- | --- |
 | DJANGO_SECRET_KEY | Generate a unique random value locally with Django's get_random_secret_key. Keep it stable. The debug fallback changes on restart and invalidates sessions. Required in production. |
 | DEBUG / ALLOWED_HOSTS | Use true only for local development. Comma-separated host names without spaces. |
-| SITE_ID | Defaults to 2 for the existing project. Match the Sites record on a fresh installation. |
+| SITE_ID | Defaults to 2 for local development. Match the Sites record on a fresh installation. |
 | NEWS_API_KEY | Obtain a key from [NewsAPI](https://newsapi.org/register). Enables the edition, categories and AI grounding. Politics uses keyword filtering. |
 | WEATHER_API_KEY | Get a key from [WeatherAPI](https://www.weatherapi.com/). Requests up to seven days. Available days depend on the plan. |
 | GEMINI_API_KEY / GEMINI_MODEL | Use a private [Google AI Studio](https://aistudio.google.com/) key and the exact enabled model ID. The example uses gemini-3.5-flash-lite. There is no model fallback. |
 
-For a **fresh database** run the following from news_portal. For an existing database back up first and review pending migrations with `python manage.py migrate --plan`. The redesign needs no new schema.
+For a **fresh database** run the following from news_portal. For an existing database back up first and review pending migrations with `python manage.py migrate --plan`. The deployment changes add no app migrations.
 
 ```bash
 python manage.py migrate
@@ -76,11 +76,11 @@ Publish a blog with a JPEG, PNG or WebP image up to 5 MB and 20 megapixels. Exis
 
 GitHub synchronizes committed source. **It does not automatically synchronize local SQLite databases or ignored uploads.** Stop all writers before taking a consistent SQLite backup. Transfer the backup, matching Statics/ uploads and configuration separately through encrypted storage with restricted access. Check for existing files before restoring. Keep a rollback copy and verify media links and OAuth site settings. Some existing assets may already be tracked. Inspect git status before staging. Do not commit personal uploads, .env, credential JSON or databases.
 
-Work on frontend-redesign. Check `git branch --show-current`, review the diff and run tests before staging selected files. Keep main and backup-original intact. Use a reviewed pull request when ready.
+Work on production-deployment. Check `git branch --show-current`, review the diff and run tests before staging selected files. Keep main and backup-original intact. Use a reviewed pull request when ready.
 
 For public deployment, rotate previously exposed credentials, review dependency support and security updates, disable debug, configure HTTPS, secure proxy headers, trusted domains and CSRF origins. Run `python manage.py check --deploy`. Use a production WSGI or ASGI server, configure STATIC_ROOT and collectstatic, isolate uploaded files and back up a shared database. Review API redistribution rights and plan eligibility before launch.
 
-Local memory cache is per process and disappears on restart. News is cached for 30 minutes, weather for 15, article records for two hours, summaries and briefings for one hour, chat answers for five minutes and conversation context for ten. For multiple workers install the redis Python package and set CACHE_URL to a private Redis instance with access controls. Use a dedicated cache, monitor eviction and enforce provider-side quotas. Apply upstream request and upload limits, login throttling and abuse controls. Configure trusted proxy handling for REMOTE_ADDR. Cache counters are best-effort and are unsuitable for billing enforcement.
+Local memory cache is per process and disappears on restart. News is cached for 30 minutes, weather for 15, article records for two hours, summaries and briefings for one hour, chat answers for five minutes and conversation context for ten. For multiple workers set CACHE_URL to a dedicated private Redis instance with TLS and access controls. Use a dedicated cache, monitor eviction and enforce provider-side quotas. Apply upstream request and upload limits, login throttling and abuse controls. Configure trusted proxy handling for REMOTE_ADDR. Cache counters are best-effort and are unsuitable for billing enforcement.
 
 ## Automatic live news
 
@@ -100,4 +100,90 @@ The default YOUTUBE_DAILY_SEARCHES is 78. YOUTUBE_DAILY_REQUESTS is 900 includin
 
 The search allowance is capped at half the total request budget. Divide that allowance by the number of channels and round down to get full discovery rounds per day. With 13 channels this permits six rounds spaced four hours apart. The remaining budget determines the minimum batch verification interval (106 seconds by default). Checks are demand-driven. The manual button is limited to once per minute across visitors and respects the same schedule. A channel list too large for one round disables automatic discovery until the budget or list changes. Quota errors suspend further calls until the next Pacific calendar day. Transient failures use a five-minute cooldown. Requests are reserved before sending, so interrupted rounds may consume local budget conservatively.
 
-The ignored .youtube/ directory holds the shared guide, counters and writer lock. Keep it private, writable and persistent between restarts. Do not delete it to refresh results. Workers need the same directory and reliable OS-level locking. Separate hosts with independent storage each enforce their own budget. Use a centralized quota store or a single discovery host before scaling horizontally. Automated tests isolate state and mock the API. Run python manage.py test news_app.test_youtube for the focused suite.
+When CACHE_URL is absent, the ignored .youtube/ directory holds the shared guide, counters and writer lock. Keep it private, writable and persistent between restarts. Do not delete it to refresh results. Workers need the same directory and reliable OS-level locking. Separate hosts with independent storage each enforce their own budget. Use a centralized quota store or a single discovery host before scaling horizontally. Automated tests isolate state and mock the API. Run python manage.py test news_app.test_youtube for the focused suite.
+
+## Deploy the production-deployment branch
+
+The Blueprint in the repository root defines one free Render Python web service. It creates no database, media account or paid add-ons. Keep the production environment separate from the development .env. Never paste secrets into YAML, screenshots, issues, shell history or Git. If a credential was ever committed, rotate it before deploying. Review media already tracked in Statics/ before sharing the repository.
+
+### 1. Provision storage
+
+1. Create a [Neon Free project](https://neon.com/pricing) near your Render region. Start with a new empty database and a role that can run Django migrations. In Connect choose the database, role and pooled PostgreSQL connection. Save the full URL, including its generated parameters, in Render as DATABASE_URL. Leave percent-encoded characters intact. The backend requires PostgreSQL in production, verifies the server name and certificate using system roots, disables server-side cursors for pooling and closes connections between requests. See [Neon TLS](https://neon.com/docs/connect/connect-securely).
+2. In a [Cloudinary Free product environment](https://cloudinary.com/pricing) create an API key. Copy its private CLOUDINARY_URL value in the format `cloudinary://API_KEY:API_SECRET@CLOUD_NAME`. Paste just the value into Render. The server uploads validated images using unique blog_images public IDs, refuses overwrites and generates HTTPS links. No unsigned upload preset is needed. Published images are public. Test with a non-sensitive photo. Local development continues using Statics/.
+3. Plan for quota counters. Without CACHE_URL the app uses one Gunicorn worker with a process-local Django cache and file-backed YouTube state. Render's local disk and memory are temporary. Restarts can reset limits. For persistence or multiple instances set CACHE_URL to a private, trusted, TLS Redis connection (`rediss://`) with persistence, enough capacity, no eviction and access restricted to this app. It holds chat context, rate limits and live guide state. A shared Redis provider can have separate costs. Enforce quotas at providers too. REMOTE_ADDR can represent a proxy, so viewers may share an IP limit. Do not blindly trust forwarded client addresses.
+
+### 2. Set Render values
+
+After reviewing and publishing the intended branch yourself, connect the repository in Render. Choose **New → Blueprint** and review render.yaml, or create a Web Service manually. Do not accept a paid plan if Free is unavailable.
+
+| Field | Value |
+| --- | --- |
+| Branch | production-deployment |
+| Runtime / instance | Python / Free |
+| Root Directory | news_portal |
+| PYTHON_VERSION | 3.13.18 |
+| Build Command | `bash build.sh` |
+| Start Command | `gunicorn news_portal.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 90` |
+| Health Check Path | /healthz/ |
+| Auto deploy | Off |
+
+The build installs requirements, checks Django and dependencies, collects static assets with WhiteNoise and runs `migrate --noinput` against the configured PostgreSQL database. Review migration plans and back up Neon before future releases. Do not run build.sh as a local setup shortcut. The health endpoint checks the application process without spending API quota or opening a database connection.
+
+| Variable | Production value |
+| --- | --- |
+| DEBUG | false. Render also forces debug off. |
+| DJANGO_SECRET_KEY | Blueprint generates one. For manual setup use a unique random secret at least 50 characters long. Keep it stable and separate from local development. |
+| DATABASE_URL / CLOUDINARY_URL | Private Neon and Cloudinary values from step 1 |
+| ALLOWED_HOSTS / CSRF_TRUSTED_ORIGINS | Render supplies RENDER_EXTERNAL_HOSTNAME automatically. Its exact host and HTTPS origin are included. For custom domains add explicit comma-separated hostnames and corresponding HTTPS origins, without trailing slashes. |
+| SITE_ID | 1 for a new production database. Verify the actual ID in admin. |
+| WEATHER_API_KEY / YOUTUBE_API_KEY | Server keys restricted to the appropriate APIs. Provide during Blueprint setup. |
+| NEWS_API_KEY / NEWSAPI_PRODUCTION_ALLOWED | Leave the key unset and flag false unless your plan and content rights permit public use. With permission set the key and the flag to true. |
+| GEMINI_MODEL / GEMINI_API_KEY | gemini-3.5-flash-lite or your enabled model. Add the secret separately only for an eligible audience, region and content license. |
+| CACHE_URL | Optional trusted Redis URL as described above |
+| AI_SESSION / AI_IP / AI_DAILY | Defaults 4 / 8 per minute and 20 generation attempts per UTC day |
+| AI_INPUT / AI_OUTPUT / AI_TIMEOUT | Defaults 500 characters / 600 tokens / 15000 ms |
+| YOUTUBE_DAILY_SEARCHES / YOUTUBE_DAILY_REQUESTS | Defaults 78 / 900. Adjust to provider quota. |
+
+The app trusts the HTTPS proxy header only on Render. The one-hour HSTS policy covers the assigned host. Django deployment checks report security.W005 and security.W021 because HSTS subdomain coverage and browser preload are intentionally off. Review ownership and HTTPS support before expanding scope.
+
+### 3. Admin and Google login
+
+Render Free has no interactive shell. After the first successful build, create your administrator from a temporary **local Git Bash session** with the deployment packages installed. Replace the example hostname with the actual Render hostname. These commands prompt privately for the Neon URL. They create one production admin, without copying local records. A temporary settings secret is sufficient for this one-off CLI process.
+
+```bash
+(
+  export RENDER_EXTERNAL_HOSTNAME=YOUR-SERVICE.onrender.com
+  export DEBUG=false SITE_ID=1
+  export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
+  read -rsp 'Neon database URL: ' DATABASE_URL; echo
+  read -rsp 'Cloudinary URL: ' CLOUDINARY_URL; echo
+  export DATABASE_URL CLOUDINARY_URL
+  python manage.py createsuperuser
+)
+```
+
+1. Visit `https://YOUR-SERVICE.onrender.com/admin/`. In Sites update the existing site to domain `YOUR-SERVICE.onrender.com` and display name DailyUpdates. Check the numeric ID in the edit URL against SITE_ID.
+2. In Google Cloud configure the OAuth consent screen and create a Web application client. Use the exact **Authorized JavaScript origin** `https://YOUR-SERVICE.onrender.com` and **Authorized redirect URI** `https://YOUR-SERVICE.onrender.com/accounts/google/login/callback/`. Keep the trailing slash on the callback. Register a separate origin and callback for each custom domain. Keep local entries if reusing the client.
+3. In Django admin open Social applications, choose Google, enter the client ID and secret, and assign the production Site. Use one Google application per site. Protect database snapshots because this table contains credentials. Configure test users or publish the consent screen as applicable.
+4. Test both login methods, POST logout, publishing, comments, secure image loading after a restart, admin CSS, weather, channel switching and eligible news and AI functionality.
+
+### 4. Optional content migration
+
+GitHub does not synchronize local SQLite records. This release starts with empty production content. First obtain permission to transfer personal data and image rights. Back up both databases. Run these commands only on a trusted machine in local development mode, from news_portal, with no concurrent edits. Use a fresh private directory and never commit its contents.
+
+```bash
+mkdir private-export && python manage.py dumpdata news_app.user news_app.blogpost news_app.comment --output private-export/content.json
+python manage.py import_content private-export/content.json
+```
+
+The second command validates locally. The file contains password hashes, email addresses and comments. Transfer it only using encrypted storage. Upload the corresponding Statics/blog_images files privately through the Cloudinary console before import. Match each public ID to the stored path without the extension, e.g. blog_images/photo for blog_images/photo.jpg. Avoid overwriting existing assets. Check sample delivery URLs.
+
+Rehearse on a separate empty Neon branch. In the production CLI subshell above replace createsuperuser with `import_content private-export/content.json --apply` only after verifying the target. The command requires PostgreSQL, locks the three app tables, refuses nonempty tables and inserts in a transaction. It excludes Google identities, Django admin users, OAuth credentials, sessions and live channels. Google users can sign in again. Check counts, relationships and images before enabling traffic. Securely retire temporary exports following your retention policy.
+
+### Free-use limits and troubleshooting
+
+- [Render Free](https://render.com/docs/free) can sleep after 15 minutes of inactivity. Expect cold starts. Neon can suspend idle compute. Free storage, network and API allowances are finite.
+- [NewsAPI Developer](https://newsapi.org/pricing) is for development only. This app cannot infer your subscription from the key. Without licensed news, headlines and news-grounded Gemini answers are unavailable. For an eligible noncommercial portfolio consider [The Guardian Open Platform](https://open-platform.theguardian.com/access/). It needs a separate adapter, attribution and a rights review before sending excerpts to AI. Its key cannot be used as a NewsAPI key.
+- [Gemini API terms](https://ai.google.dev/gemini-api/terms) include age, audience, territory and data-use conditions. Unpaid usage is unsuitable for a world-accessible AI client where paid service is required, including the EEA, Switzerland and UK. Do not enable Gemini on a site likely to be used by minors. Keep the key unset unless the audience and use comply. Verify WeatherAPI and YouTube attribution and permitted use before publishing.
+- For missing static assets, check build logs and the exact Linux filename case. For 400/403 errors check host and CSRF lists and the browser origin. For OAuth redirect mismatch compare the complete URI and site ID. For failed uploads verify the Cloudinary environment, image type and 5 MB limit. For database failures check Neon hostname, credentials, URL encoding and certificate trust. Never disable TLS verification.
+- Run `python check_production.py` locally in the deployment environment for offline production settings, redirect, static delivery, database driver and mocked image checks. This writes generated staticfiles/ only. Never run Django tests with real production database settings.

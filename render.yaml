@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: dailyupdates
+    runtime: python
+    plan: free
+    branch: production-deployment
+    rootDir: news_portal
+    autoDeployTrigger: "off"
+    buildCommand: bash build.sh
+    startCommand: gunicorn news_portal.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 90
+    healthCheckPath: /healthz/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.18"
+      - key: DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: SITE_ID
+        value: "1"
+      - key: NEWSAPI_PRODUCTION_ALLOWED
+        value: "false"
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: DATABASE_URL
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false

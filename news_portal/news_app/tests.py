@@ -22,6 +22,9 @@ DATA = dict(articles=[ROW],location=dict(localtime='2026-01-01 12:00',name='Mumb
                    CACHES={'default':{'BACKEND':'django.core.cache.backends.locmem.LocMemCache'}})
 class Portal(TestCase):
     def setUp(self):
+        state = patch('news_app.services.youtube_service.read_state', return_value={})
+        state.start()
+        self.addCleanup(state.stop)
         cache.clear()
         http = patch('news_app.services.news.requests.get')
         self.http = http.start()
@@ -177,3 +180,34 @@ class Portal(TestCase):
         cache.set('lock:'+self.client.session['ai_identity'],1)
         self.assertEqual(self.post(message='news').status_code,409)
         self.generate.assert_not_called()
+
+    def test_health(self):
+        with self.assertNumQueries(0):
+            self.assertEqual(self.client.get('/healthz/').content,b'ok')
+        self.http.assert_not_called()
+
+    def test_custom_signup_validation_and_throttle(self):
+        page = self.client.post('/signup',dict(name='Test',email='test@example.org',password='123456789'))
+        self.assertTrue(page.context['form'].errors.get('password'))
+        for _ in range(19):
+            self.client.post('/login',{})
+        self.assertEqual(self.client.post('/login',{}).status_code,429)
+
+    def test_import_safety(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from django.core import serializers
+        from pathlib import Path
+        from io import StringIO
+
+        blog = BlogPost.objects.create(title='Fixture', content='Post', image='blog_images/cover.png')
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'export.json'
+            source.write_text(serializers.serialize('json', [blog]), encoding='utf8')
+            with self.assertNumQueries(0):
+                call_command('import_content',str(source),stdout=StringIO())
+            with self.assertRaises(CommandError):
+                call_command('import_content',str(source),apply=True)
+            source.write_text('[{"model":"auth.user"}]', encoding='utf8')
+            with self.assertRaises(CommandError):
+                call_command('import_content',str(source))

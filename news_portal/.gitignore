@@ -181,3 +181,8 @@ secrets.json
 db.sqlite3-wal
 db.sqlite3-shm
 .youtube/
+
+staticfiles/
+private-export/
+Statics/blog_images/
+*.sqlite3*
