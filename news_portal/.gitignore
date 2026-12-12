@@ -169,3 +169,15 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# DailyUpdates API credentials and secrets
+.env.*
+!.env.example
+client_secret*.json
+credentials.json
+secrets.json
+
+# Additional SQLite database files
+db.sqlite3-wal
+db.sqlite3-shm
+.youtube/

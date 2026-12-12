@@ -1,0 +1,3 @@
+<article {% if hero %}class="hero"{% endif %}><img {% if not hero %}loading="lazy"{% endif %} src="{{ a.image }}" alt="{{ a.title }}"><div>
+<b class="badge">{{ a.category }}</b><h3>{{ a.title }}</h3><p>{{ a.description|truncatewords:26 }}</p><small>{{ a.publisher }} · {{ a.date }}</small>
+<div class="row"><a class="primary" href="{{ a.url }}">Read {% if hero %}Full Story{% else %}More{% endif %} ↗</a><button data-id="{{ a.id }}">✦ Summarize with AI</button></div></div></article>

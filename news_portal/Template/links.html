@@ -1,0 +1,1 @@
+{% for url,label in navigation %}<a href="{{ url }}" {% if request.path == url %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}<button data-chat>✦ Ask AI</button>

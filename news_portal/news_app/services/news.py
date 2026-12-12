@@ -1,0 +1,72 @@
+import hashlib
+import requests
+from django.conf import settings
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
+
+CATEGORIES = 'technology business sports entertainment science health general politics'.split()
+validate_url = URLValidator(schemes=['https', 'http'])
+
+
+def digest(value):
+    return hashlib.sha256(str(value).encode()).hexdigest()
+
+
+def safe(value):
+    try:
+        validate_url(value)
+        return value if not any(x in value for x in ('@', chr(92))) else ''
+    except (ValidationError, TypeError):
+        return ''
+
+
+def fetch(url, params, headers=None):
+    try:
+        response = requests.get(url, params=params, headers=headers, timeout=6, allow_redirects=False)
+        response.raise_for_status()
+        data = response.json()
+        return data if isinstance(data, dict) else {}
+    except (requests.RequestException, ValueError):
+        return {}
+
+
+def news(category=''):
+    key = 'edition:' + category
+    result = cache.get(key)
+    if result is not None or not settings.NEWS_API_KEY:
+        return result or []
+    params = dict(country='us', pageSize=20)
+    if category == 'politics':
+        params['q'] = 'politics'
+    elif category:
+        params['category'] = category
+    data = fetch('https://newsapi.org/v2/top-headlines', params, {'X-Api-Key': settings.NEWS_API_KEY})
+    result = []
+    rows = data.get('articles')
+    for row in rows if isinstance(rows,list) else []:
+        if not isinstance(row, dict) or not safe(row.get('url')) or not row.get('title'):
+            continue
+        if not all(isinstance(row.get(k) or '',str) for k in ('title','description','publishedAt')):
+            continue
+        source = row.get('source')
+        item = dict(title=row['title'], description=row.get('description') or '',
+                    image=safe(row.get('urlToImage')) or '/static/cover.svg',
+                    publisher=source.get('name') if isinstance(source, dict) else '',
+                    date=(row.get('publishedAt') or '')[:16].replace('T',' '),
+                    category=category or 'Top news', url=row['url'])
+        item['id'] = digest(item)
+        cache.set('article:' + item['id'], item, 7200)
+        result.append(item)
+    cache.set(key, result, 1800 if result else 90)
+    return result
+
+
+def forecast(city):
+    key = 'forecast:' + digest(city.lower())
+    data = cache.get(key)
+    if data is None and settings.WEATHER_API_KEY and 0 < len(city) <= 90:
+        data = fetch('https://api.weatherapi.com/v1/forecast.json',
+                     dict(key=settings.WEATHER_API_KEY, q=city, days=7))
+        cache.set(key, data, 900 if 'current' in data else 60)
+    return data or {}

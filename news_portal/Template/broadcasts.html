@@ -1,0 +1,39 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'broadcasts.css' %}">
+<section id="broadcasts" data-view="{% if full %}full{% else %}home{% endif %}" data-update="{% url 'live_update' %}">
+  <div class="row tv-head">
+    <div><small>ON AIR &nbsp; / &nbsp; CHANNEL GUIDE</small>
+    {% if full %}<h1>Live news<span>.</span></h1>{% else %}<h2>Live news<span>.</span></h2>{% endif %}</div>
+    {% if full %}<button id="tv-refresh" hidden>↻ Refresh</button>
+    {% else %}<a href="{% url 'live' %}">View all live news →</a>{% endif %}
+  </div>
+  <div class="row tv-info" role="status"><small id="tv-time"></small><small id="tv-status">{{ guide.notice }}</small></div>
+  <div class="{% if full %}tv-layout{% endif %}">
+    {% if full %}
+    <div id="tv-stage" {% if not selected %}hidden{% endif %}>
+      <div class="tv-screen">
+        {% if selected %}<iframe title="{{ selected.name }}" allowfullscreen allow="fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"
+        src="https://www.youtube-nocookie.com/embed/{% if selected.video %}{{ selected.video }}{% else %}live_stream?channel={{ selected.channel }}{% endif %}"></iframe>{% endif %}
+      </div>
+      <div class="row tv-head"><strong id="tv-channel">{{ selected.name }}</strong><a id="tv-watch" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/{% if selected.video %}watch?v={{ selected.video }}{% else %}channel/{{ selected.channel }}/live{% endif %}">Watch on YouTube ↗</a></div>
+      <h2 id="tv-title">{{ selected.title }}</h2>
+      <small>Playback blocked or unavailable? Open the broadcast on YouTube.</small>
+    </div>
+    {% endif %}
+    <div class="tv-directory">
+      {% if full %}<div class="row tv-tools" hidden>
+        <input type="search" aria-label="Search channels" id="tv-search" placeholder="Find a channel">
+        <select aria-label="Language" id="tv-language"><option value="">All languages</option><option>English</option><option>Hindi</option><option>Marathi</option></select>
+      </div>{% endif %}
+      <div id="tv-list">
+        {% for row in guide.rows %}{% if full or forloop.counter <= 4 %}
+        <a href="{% url 'live' %}?channel={{ row.key }}" class="tv-card">{{ row.name }} · {% if row.status %}Previously live{% else %}Manual listing{% endif %}</a>
+        {% endif %}{% endfor %}
+      </div>
+      <div class="panel tv-empty" {% if guide.rows %}hidden{% endif %}><strong>No broadcasts available</strong>
+        <p>Channels appear here when a public stream is available to watch.</p><a href="/stories">Browse headlines →</a></div>
+    </div>
+  </div>
+</section>
+{{ guide|json_script:"tv-data" }}
+<script defer src="{% static 'broadcasts.js' %}"></script>
