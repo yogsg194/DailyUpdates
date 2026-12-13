@@ -19,12 +19,19 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')all('details').forEach(d=>d.open=false);
 });
-all('img:not(#cover)').forEach(img=>{
+all('img:not(#cover):not(.news-art)').forEach(img=>{
   function fallback(){img.onerror=null;img.src='/static/cover.svg'}
   img.onerror=fallback;
   if(img.complete&&!img.naturalWidth)fallback();
 });
 if('IntersectionObserver' in window){
+  // The sticky navigation still offers Ask AI while the grid is in view.
+  const newsGrid=$('.news-grid'), launcher=$('.launch');
+  if(newsGrid && launcher){
+    new IntersectionObserver(([entry])=>{
+      launcher.hidden=entry.isIntersecting;
+    }).observe(newsGrid);
+  }
   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
     if(entry.isIntersecting){
       entry.target.classList.add('reveal');
@@ -163,8 +170,9 @@ async function ask(mode,message='',id='',refresh=false){
     if(brief)$('#brief').textContent='Refresh briefing';
     else reset=mode!=='chat';
     box.textContent='';
-    const license=add(box,'a','AI adaptation of Global Voices excerpts (CC BY 3.0)');
-    license.href='https://creativecommons.org/licenses/by/3.0/';
+    const basis='AI adaptation of RSS excerpts only';
+    const licenses=new Map(result.sources.map(source=>[source.license_url,source.license]));
+    for(const [url,label] of licenses)add(box,'a',basis+' ('+label+')').href=url;
     add(box,'small','AI · Based on limited excerpts · '+new Date(result.updated*1000).toLocaleString());
     for(const source of result.sources){
       const a=add(box,'a',[source.publisher,source.date,source.title].filter(Boolean).join(' · ')+' ↗');
@@ -174,7 +182,7 @@ async function ask(mode,message='',id='',refresh=false){
     }
     add(box,'p',result.answer);
     const button=add(box,'button','Copy summary');
-    button.onclick=()=>copy(button,[result.answer,license.textContent,license.href,...result.sources.map(s=>s.publisher+' '+s.title+' '+s.url)].join('\n'));
+    button.onclick=()=>copy(button,[result.answer,basis,...result.sources.map(s=>s.publisher+' '+s.title+' '+s.url+' '+s.license+' '+s.license_url)].join('\n'));
     if(mode==='summarize'){
       add(box,'button','Explain simply').onclick=()=>{story=id;ask('chat','Explain this story simply',id)};
     }
@@ -198,3 +206,18 @@ on('#ask','submit',e=>{
 input.onkeydown=e=>{
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#ask').requestSubmit()}
 };
+
+function recoverArt(img){
+  if(!img.matches('img.news-art'))return;
+  const container=img.closest('[data-visual]');
+  container?.querySelector('.photo-credit')?.remove();
+  const card=img.closest('.story,.rank');
+  card?.classList.add('text-only');
+  (img.closest('figure')||img).remove();
+}
+document.addEventListener('error',event=>{
+  if(event.target instanceof HTMLImageElement)recoverArt(event.target);
+},true);
+all('img.news-art').forEach(img=>{
+  if(img.complete&&!img.naturalWidth)recoverArt(img);
+});

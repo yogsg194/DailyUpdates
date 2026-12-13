@@ -1,11 +1,12 @@
 {% extends 'Navbar.html' %}
 {% block cont %}
 <div class="row mast"><div><small>{% now "l, j F Y" %}</small><h1>The daily edit<span>.</span></h1></div>
-<form class="row"><input type="search" name="q" aria-label="Search headlines" value="{{ query }}" placeholder="Search this edition"><button>Search</button></form></div>
+<button class="primary mast-chat" data-chat>&#10022; Ask AI</button>
+<form class="row edition-search">{% if publishers %}<select name="publisher" aria-label="Filter by publisher"><option value="">All publishers</option>{% for publisher in publishers %}<option{% if publisher == selected %} selected{% endif %}>{{ publisher }}</option>{% endfor %}</select>{% endif %}<input type="search" name="q" aria-label="Search headlines" value="{{ query }}" placeholder="Search this edition"><button>Search</button></form></div>
 {% if articles %}<div class="ticker row"><strong class="live">Headlines</strong><div><section>{% for a in articles %}<a href="{{ a.url }}">{{ a.title }}</a> ✦ {% endfor %}</section></div><button id="pause">Pause</button></div>
-<div class="split"><div><div id="slides">{% for a in articles|slice:":4" %}{% include 'news_card.html' with hero=True %}{% endfor %}</div>
+<div class="split"><div><div id="slides">{% for a in heroes %}{% include 'news_card.html' with hero=True %}{% endfor %}</div>
 <div class="row"><button data-step="-1" aria-label="Previous story">←</button><output id="position">1</output><button data-step="1" aria-label="Next story">→</button></div></div>
-<aside class="panel"><small>THE SHORTLIST</small><h2>Featured</h2>{% for a in articles|slice:":5" %}<a class="rank" href="{{ a.url }}"><span>0{{ forloop.counter }}</span><div>{{ a.title|truncatechars:70 }}<small>{{ a.category }} · {{ a.publisher }}</small></div><img alt="" src="{{ a.image }}"></a>{% endfor %}</aside></div>{% else %}<section class="panel empty">
+<aside class="panel"><small>THE SHORTLIST</small><h2>Featured</h2>{% for a in featured %}<div data-visual><a class="rank{% if not a.photo %} text-only{% endif %}" href="{{ a.url }}"><span>0{{ forloop.counter }}</span><div>{{ a.title|truncatechars:70 }}<small>{{ a.category }} · {{ a.publisher }}</small></div>{% if a.photo %}<img class="news-art" loading="lazy" referrerpolicy="no-referrer" alt="{% if a.photo %}{{ a.photo.alt|default:a.title }}{% endif %}" src="{{ a.image }}">{% endif %}</a>{% include 'photo_credit.html' %}</div>{% endfor %}</aside></div>{% else %}<section class="panel empty">
 <small>DAILYUPDATES / NEWS DESK</small><h2>No headlines available</h2>
 <p>{% if query %}Try a different search.{% elif configured %}The feed is temporarily unavailable. Check back later.{% else %}The news feed is offline. You can still explore community posts and live channels.{% endif %}</p>
 <div class="row">{% if query %}<a class="primary" href="/">Clear search</a>{% endif %}<a href="#blogs">Read blogs ↓</a><a href="/live/">Live news ↗</a></div></section>{% endif %}

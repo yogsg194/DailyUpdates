@@ -28,6 +28,7 @@ class RssTests(SimpleTestCase):
         cache.clear()
         http = patch('news_app.services.rss.requests.get')
         self.get = http.start()
+        self.enterContext(patch('news_app.services.photos.open_graph', return_value=None))
         self.addCleanup(http.stop)
         self.response = self.get.return_value.__enter__.return_value
         self.response.status_code = 200
@@ -40,10 +41,10 @@ class RssTests(SimpleTestCase):
         self.assertEqual(story['description'], 'Feed excerpt')
         self.assertEqual(story['date'], '2026-01-01 05:30')
         self.assertIn('Writer', story['publisher'])
-        self.assertEqual(story['image'], '/static/cover.svg')
+        self.assertEqual(story['image'], '/static/news-fallback.svg')
         self.assertEqual(cache.get('rss:article:' + story['id']), story)
         self.assertEqual(news(), [story])
-        self.assertEqual([c.args[0] for c in self.get.call_args_list], [rss.WORLD, rss.INDIA])
+        self.assertCountEqual([c.args[0] for c in self.get.call_args_list], rss.FEEDS[''])
         self.assertFalse(self.get.call_args.kwargs['allow_redirects'])
         self.assertTrue(self.get.call_args.kwargs['timeout'])
 
@@ -53,7 +54,7 @@ class RssTests(SimpleTestCase):
         self.assertEqual(news('http://localhost/'), [])
         with self.assertRaises(ValueError):
             rss.download('http://localhost/')
-        self.assertEqual({c.args[0] for c in self.get.call_args_list}, rss.ALLOWED)
+        self.assertEqual({c.args[0] for c in self.get.call_args_list}, set(rss.ALLOWED))
 
     def test_sort_and_deduplicate(self):
         self.response.iter_content.return_value = [xml(
@@ -84,10 +85,15 @@ class RssTests(SimpleTestCase):
         self.assertEqual(news('health'), [])
 
     def test_stale_and_partial_failure(self):
-        self.get.side_effect = [requests.Timeout(), self.get.return_value]
+        def partial(url, **kwargs):
+            if url != rss.INDIA:
+                raise requests.Timeout()
+            return self.get.return_value
+
+        self.get.side_effect = partial
         previous = news()
         self.assertTrue(previous)
-        cache.delete('rss:v1:' + rss.INDIA)
+        cache.delete('rss:v4:' + rss.INDIA)
         self.get.side_effect = requests.Timeout()
         self.assertEqual(news(), previous)
-        self.assertEqual(self.get.call_count, 3)
+        self.assertEqual(self.get.call_count, 4)

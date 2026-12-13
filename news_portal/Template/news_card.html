@@ -1,4 +1,16 @@
-<article {% if hero %}class="hero"{% endif %}><img {% if not hero %}loading="lazy"{% endif %} src="{{ a.image }}" alt="{{ a.title }}"><div>
-{% if rss_news %}<small><a href="{{ a.url }}">{{ a.publisher }}</a> &middot; <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> &middot; Excerpt</small><br>{% endif %}
-<b class="badge">{{ a.category }}</b><h3>{{ a.title }}</h3><p>{{ a.description|truncatewords:26 }}</p><small>{% if not rss_news %}{{ a.publisher }} &middot; {% endif %}{{ a.date }}</small>
-<div class="row"><a class="primary" href="{{ a.url }}">Read {% if hero %}Full Story{% else %}More{% endif %} ↗</a>{% if rss_news %}<button data-id="{{ a.id }}">✦ Summarize with AI</button>{% endif %}</div></div></article>
+<article data-visual class="story{% if not a.photo %} text-only{% endif %}{% if hero %} hero{% endif %}">
+{% if a.photo %}<figure><img class="news-art" {% if hero and forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} referrerpolicy="no-referrer" decoding="async" src="{{ a.image }}" alt="{% if a.photo %}{{ a.photo.alt|default:a.title }}{% endif %}"></figure>{% endif %}
+<div>
+{% include 'photo_credit.html' %}
+{% if rss_news %}<small><a href="{{ a.url }}">{{ a.publisher }}</a> &middot; <a href="{{ a.credit.license_url }}">{{ a.credit.license }}</a> &middot; Excerpt</small>{% endif %}
+<b class="badge">{{ a.category }}</b>
+{% if hero %}
+<h3>{{ a.title }}</h3><p>{{ a.description|truncatewords:26 }}</p>
+{% else %}
+<div class="story-copy">
+  <h3><a href="{{ a.url }}" title="{{ a.title }}">{{ a.title }}</a></h3>
+  <p>{{ a.description }}</p>
+</div>
+{% endif %}
+<small class="story-date">{% if not rss_news %}{{ a.publisher }} &middot; {% endif %}{{ a.date }} UTC</small>
+<div class="row"><a class="primary" href="{{ a.url }}"{% if not hero %} aria-label="Read More: {{ a.title }}"{% endif %}>Read {% if hero %}Full Story{% else %}More{% endif %} ↗</a>{% if a.can_summarize %}<button data-id="{{ a.id }}">✦ Summarize with AI</button>{% endif %}</div></div></article>

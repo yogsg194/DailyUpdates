@@ -1,6 +1,7 @@
 import hashlib
 import requests
 from django.conf import settings
+from django.templatetags.static import static
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
@@ -8,7 +9,7 @@ from django.core.validators import URLValidator
 from .diagnostics import report
 from .rss import edition
 
-CATEGORIES = 'technology business sports entertainment science health general politics'.split()
+CATEGORIES = 'technology business sports entertainment science health general politics india international'.split()
 validate_url = URLValidator(schemes=['https', 'http'])
 
 
@@ -41,21 +42,21 @@ def fetch(url, params, headers=None):
     return {}
 
 
-def news(category=''):
+def news(category='', *, credits=False):
     if settings.NEWS_PROVIDER == 'rss':
-        return edition(category)
+        return edition(category, credits=True) if credits else edition(category)
     if not settings.NEWSAPI_ENABLED:
         report('newsapi', 'production_disabled')
         return []
-    key = 'newsapi:edition:' + category
+    key = 'newsapi:v3:edition:' + category
     result = cache.get(key)
     if result is None and not settings.NEWS_API_KEY:
         report('newsapi', 'missing_config')
     if result is not None or not settings.NEWS_API_KEY:
         return result or []
     params = dict(country='us', pageSize=20)
-    if category == 'politics':
-        params['q'] = 'politics'
+    if category in ('politics', 'india', 'international'):
+        params['q'] = category
     elif category:
         params['category'] = category
     data = fetch('https://newsapi.org/v2/top-headlines', params, {'X-Api-Key': settings.NEWS_API_KEY})
@@ -68,11 +69,11 @@ def news(category=''):
             continue
         source = row.get('source')
         item = dict(title=row['title'], description=row.get('description') or '',
-                    image=safe(row.get('urlToImage')) or '/static/cover.svg',
+                    image=static('news-fallback.svg'),
                     publisher=source.get('name') if isinstance(source, dict) else '',
                     date=(row.get('publishedAt') or '')[:16].replace('T',' '),
                     category=category or 'Top news', url=row['url'])
-        item['id'] = digest(item)
+        item['id'] = digest(row['url'])
         result.append(item)
     cache.set(key, result, 1800 if result else 90)
     return result
