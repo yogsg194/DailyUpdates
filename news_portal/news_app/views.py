@@ -1,4 +1,5 @@
 import secrets
+from datetime import datetime, timedelta
 from django import forms
 from django.core.cache import cache
 from django.contrib.auth.password_validation import validate_password
@@ -15,6 +16,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .models import BlogPost, Comment, LiveStream, User
+from .services.publishers import source, eligible
 from .services.news import CATEGORIES, digest, forecast, news
 
 
@@ -38,21 +40,56 @@ def layout(request):
                 navigation=[('/', 'Home'), ('/stories', 'Topics'), ('/weather', 'Weather'), ('/live/', 'Live')])
 
 
+def cards(category=''):
+    # Presentation metadata stays out of the eight-field cached records.
+    return [dict(a, credit=source(a), can_summarize=eligible(a))
+            if settings.NEWS_PROVIDER == 'rss' else a for a in news(category, credits=True)]
+
+
+def highlights(articles):
+    # Compare against the latest report in this edition, including filtered editions.
+    # Avoid placing an old photograph ahead of current news during quiet periods.
+    if not articles:
+        return []
+    cutoff = (datetime.fromisoformat(articles[0]['date']) - timedelta(days=3)).isoformat(' ', 'minutes')
+    return sorted(articles, key=lambda a: not (a.get('photo') and a['date'] >= cutoff))
+
+
+def featured(articles):
+    first, rest, seen = [], [], set()
+    for article in articles:
+        publisher = article.get('credit')
+        name = publisher.name if publisher else article['publisher']
+        (rest if name in seen else first).append(article)
+        seen.add(name)
+    return (first + rest)[:5]
+
+
 def home(request):
     query = request.GET.get('q', '').strip()[:100]
-    items = [a for a in news() if query.lower() in (a['title']+' '+a['description']).lower()]
-    return render(request, 'home.html', dict(guide=guide(), query=query, articles=items, configured=settings.NEWS_PROVIDER == 'rss' or bool(settings.NEWS_API_KEY),
-                                               blogs=BlogPost.objects.order_by('-created_at')[:8]))
+    items = cards()
+    publishers = sorted({a['credit'].name for a in items if a.get('credit')})
+    selected = request.GET.get('publisher', '')
+    if selected not in publishers:
+        selected = ''
+    items = [a for a in items if (not selected or a['credit'].name == selected)
+             and query.casefold() in (a['title'] + ' ' + a['description']).casefold()]
+    ranked = highlights(items) if settings.NEWS_PROVIDER == 'rss' else items
+    return render(request, 'home.html', dict(
+        guide=guide(), query=query, articles=items, heroes=ranked[:4], featured=featured(ranked),
+        publishers=publishers, selected=selected,
+        configured=settings.NEWS_PROVIDER == 'rss' or bool(settings.NEWS_API_KEY),
+        blogs=BlogPost.objects.order_by('-created_at')[:8]))
 
 
 def stories(request):
-    return render(request, 'stories.html', dict(articles=news(), heading='Topics'))
+    return render(request, 'stories.html', dict(articles=cards(), heading='Topics'))
 
 
 def category_news(request, category):
     if category not in CATEGORIES:
         raise Http404
-    return render(request, 'Categories.html', dict(heading=category, articles=news(category)))
+    return render(request, 'Categories.html', dict(heading=category, articles=cards(category)))
 
 
 class Login(forms.Form):

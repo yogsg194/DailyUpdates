@@ -43,7 +43,11 @@ call_command('collectstatic', interactive=False, verbosity=0)
 client = Client(HTTP_HOST=HOST)
 assert client.get('/healthz/').status_code == 301
 assert client.get('/healthz/', HTTP_X_FORWARDED_PROTO='https').content == b'ok'
-for asset in ('global.css', 'global.js', 'cover.svg', 'broadcasts.js', 'broadcasts.css', 'admin/css/base.css'):
+from news_app.services.rss import TOPICS
+art = [f'news/{section}-{index}.svg' for section in ('general', 'india', 'international', *TOPICS)
+       for index in (1, 2, 3)]
+assert len(art) == 30
+for asset in (*art, 'news-fallback.svg', 'global.css', 'global.js', 'cover.svg', 'broadcasts.js', 'broadcasts.css', 'admin/css/base.css'):
     url = static(asset)
     assert url != '/static/' + asset
     response = client.get(url, secure=True)

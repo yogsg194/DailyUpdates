@@ -28,6 +28,7 @@ class Portal(TestCase):
         cache.clear()
         http = patch('news_app.services.news.requests.get')
         self.http = http.start()
+        self.enterContext(patch('news_app.services.photos.open_graph', return_value=None))
         self.http.return_value.json.return_value = DATA
         response = self.http.return_value.__enter__.return_value
         response.status_code = 200
@@ -51,7 +52,7 @@ class Portal(TestCase):
         self.assertContains(page, 'CC BY 3.0')
         self.assertContains(page, 'Science report')
         self.assertNotContains(self.client.get('/?q=other'),'Science report')
-        self.assertEqual(self.http.call_count, 2)
+        self.assertEqual(self.http.call_count, 3)
         self.generate.assert_not_called()
 
     def test_categories(self):

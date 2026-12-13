@@ -1,0 +1,5 @@
+{% if a.photo %}
+<small class="photo-credit">Photo by <a href="{{ a.photo.source }}" title="{{ a.photo.title }}">{{ a.photo.author }}</a>
+ · <a href="{{ a.photo.license_url }}">{{ a.photo.license }}</a>
+ · <a href="{{ a.image }}">Publisher rendition</a> (crop or resize)</small>
+{% endif %}

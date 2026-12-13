@@ -186,3 +186,6 @@ staticfiles/
 private-export/
 Statics/blog_images/
 *.sqlite3*
+
+# Generated browser testing previews
+/preview/

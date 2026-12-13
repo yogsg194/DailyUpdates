@@ -1,6 +1,6 @@
-# DailyUpdates
+# DailyUpdates 2.1
 
-A Django news reader with publisher links, a multilingual AI assistant, city forecasts, live YouTube channels and community writing. The home edition merges Global Voices worldwide and India RSS headlines, newest first. Search filters that edition locally. Featured order reflects the feed and does not measure popularity.
+A Django news reader with publisher links, a multilingual AI assistant, city forecasts, live YouTube channels and community writing. The home edition merges Global Voices and Wikimedia Diff RSS headlines, newest first. Search filters that edition locally. Hero and Featured prioritize credited photos within 72 hours of the newest matching article. Featured gives each available publisher a slot before filling the rest in ranked order. Latest and ticker stay chronological.
 
 ## Run a local copy
 
@@ -80,7 +80,7 @@ Work on production-deployment. Check `git branch --show-current`, review the dif
 
 For public deployment, rotate previously exposed credentials, review dependency support and security updates, disable debug, configure HTTPS, secure proxy headers, trusted domains and CSRF origins. Run `python manage.py check --deploy`. Use a production WSGI or ASGI server, configure STATIC_ROOT and collectstatic, isolate uploaded files and back up a shared database. Review API redistribution rights and plan eligibility before launch.
 
-Local memory cache is per process and disappears on restart. News is cached for 30 minutes, weather for 15, article records for two hours, summaries and briefings for one hour, chat answers for five minutes and conversation context for ten. For multiple workers set CACHE_URL to a dedicated private Redis instance with TLS and access controls. Use a dedicated cache, monitor eviction and enforce provider-side quotas. Apply upstream request and upload limits, login throttling and abuse controls. Configure trusted proxy handling for REMOTE_ADDR. Cache counters are best-effort and are unsuitable for billing enforcement.
+Local memory cache is per process and disappears on restart. RSS is cached for one hour, weather for 15, article records for two hours, summaries and briefings for one hour, chat answers for five minutes and conversation context for ten. For multiple workers set CACHE_URL to a dedicated private Redis instance with TLS and access controls. Use a dedicated cache, monitor eviction and enforce provider-side quotas. Apply upstream request and upload limits, login throttling and abuse controls. Configure trusted proxy handling for REMOTE_ADDR. Cache counters are best-effort and are unsuitable for billing enforcement.
 
 ## Automatic live news
 
@@ -190,14 +190,35 @@ Rehearse on a separate empty Neon branch. In the production CLI subshell above r
 
 ## RSS sources and reuse
 
-The homepage, Topics and General combine [worldwide](https://globalvoices.org/feed/) and [India](https://globalvoices.org/-/world/south-asia/india/feed/) stories. The fixed Global Voices topic feeds in news_app/services/rss.py cover technology, economics and business, sport, film and music (Entertainment), science, health and politics. All ten feeds returned usable articles on 13 December 2026. These are editorial features as well as news. Topics can go weeks without updates. Dates are UTC.
+The allowlist and rights registry live in news_app/services/publishers.py. All 12 English RSS endpoints yielded usable records in a local check on 13 December 2026. Homepage, Topics and General use Global Voices worldwide and India plus Wikimedia Diff worldwide. India and International each combine both publishers' relevant feeds. The International page covers worldwide feeds, which may include India. Global Voices supplies technology, business, sport, film and music (Entertainment), science, health and politics. These editorial and community stories can be weeks apart. All dates are UTC.
 
-[Global Voices guidelines](https://globalvoices.org/about/global-voices-attribution-policy/) permit redistribution and adaptation of original text under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) unless otherwise stated. Cards credit the RSS author, link the original and mark excerpts. Gemini receives short attributed feed text for adaptations under this general permission. There is no separate AI endorsement. Never reuse third-party images or send full article bodies. The reader uses cover.svg and skips missing credits and common rights exceptions. Automated checks cannot detect every exception. Review the terms and feeds periodically and remove disputed items from cache. The publisher invites contact for regular republication.
+| Publisher | Permission and implementation |
+| --- | --- |
+| [Global Voices](https://globalvoices.org/about/global-voices-attribution-policy/) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) allows attributed adaptations of original text except where marked otherwise. Credit author, link the original and license, and label excerpts. The general adaptation right is the basis for Gemini processing, with no separate AI endorsement. |
+| [Wikimedia Diff](https://diff.wikimedia.org/editorial-guidelines/) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) covers original text unless otherwise noted. Excerpts retain this license and link to author credit, source and license. AI is disabled for Diff in this application. |
 
-Only requested sections refresh, at most two feeds per cold page. Successful feeds cache for one hour, failures for five minutes, with last good data retained for up to six hours. Story references cache for two hours and may expire earlier on eviction or restart. No scheduler or additional service is required. A publisher outage affects all sections after cache expiry.
+### Article photos
 
-Run `python manage.py test` and `python check_production.py` offline. For a live read-only check, run
+[Photo audit and source links](PHOTO_REVIEW.md) cover 29 distinct Global Voices stories. A photo URL never conveys permission by itself. Global Voices uses automated per-image checks. The reader uses the publisher-hosted lead rendition with its original aspect ratio. It checks WordPress captions against the linked Wikimedia Commons file's artist, CC BY or BY-SA license, and restrictions via the fixed MediaWiki API. Explicit Global Voices photo credits under CC BY 3.0 can also qualify. Resizing and possible publisher crops are disclosed. Follow the photographer link to the file record or the credited original post. A separate file credit is required even when the article text is open. For Wikimedia Diff the manually reviewed registry in news_app/services/diff_photos.json pairs an exact article URL with its exact lead image URL and a verified credit. See [the live review](LIVE_REVIEW.md). New or changed pairs stay text-only until a reviewer matches the article photo credit to the Commons file and confirms the specific license and attribution. No extra page fetches are needed at runtime. Diff AI processing remains off.
+
+RSS media:content, media:thumbnail, image enclosures and embedded HTML are inspected. Bare URLs without verifiable caption evidence remain ineligible. When no usable RSS image URL exists, the reader can check a public, dated Global Voices article for og:image and a matching caption. This is limited to one candidate per cold feed and a shared eleven-second page cooldown. Recheck robots.txt before changing access. One Commons metadata request can check up to twelve files per cold feed. Successful checks cache for 24 hours and negative Commons checks for 15 minutes. The existing edition cache also applies. Server-side requests reject redirects, oversized responses and unapproved origins. Browsers request approved images directly with no referrer. Publisher availability, browser caching, and hotlink policies affect delivery.
+
+The reader cannot guarantee the publisher's caption is correct or catch every rights exception. Unverified, unavailable and failed photos render as text-only stories. The service retains the fallback field for compatibility but templates require verified photo metadata before emitting an image. The old category SVGs are unused by article cards. The general article license and Gemini review are separate. Neither captions, image bytes nor article bodies are sent to Gemini. Only eligible RSS metadata and excerpts, chat history and user questions are used. Publisher attribution is assembled on the server.
+
+PIB's tested RSS endpoint redirected to an error page. Mongabay India provided XML, but [Mongabay's no-derivatives terms](https://news.mongabay.com/copyright/creative-commons/) require a separate review for this excerpt workflow. NASA returned a mixed feed, and the [media guidance](https://www.nasa.gov/nasa-brand-center/images-and-media/) did not establish blanket clearance for all text. UN News and The Conversation were left out because their current feed and excerpt permissions could not both be verified.
+
+### Caching
+
+Each page uses one to three feeds. Per process, three threads handle cold misses with a shared ten-second wait budget and no scheduled tasks. Each response is capped at 768 KiB. Read timeouts and a streaming deadline limit downloads, although DNS and ongoing socket reads can outlast the page wait. Successful feeds cache for one hour, failures for five minutes and last good rows for six hours. Article references cache for two hours subject to eviction and restart. Publisher filtering and search run over the current edition only. Canonical links and normalized headlines catch exact duplicates, not independently worded reports.
+
+### Local verification and release
+
+- Use a local DEBUG SQLite environment with CACHE_URL unset and no production services. Run `python manage.py test news_app` and `python check_production.py`. The production smoke script uses placeholders and writes collected files locally.
+- Optional layout QA uses local Edge and Playwright in the development venv only. Run `python check_layout.py` to render fixture pages with an in-memory SQLite database and intercepted browser requests. The live screenshots in preview/ were collected separately from a local Django server with live feeds. Preview files do not belong in static storage.
+- For a read-only live publisher check use the following command from the local environment.
 
 ```sh
 python manage.py shell -c "from news_app.services.rss import ALLOWED, download; print([(url, len(download(url))) for url in sorted(ALLOWED)])"
 ```
+
+After approval, record the current successful Render deploy and commit. Review the branch diff and tests, then merge only the approved changes into production-deployment and manually deploy the approved commit. Use the existing build and start commands with RSS and DEBUG=false. No new variables, services or database migrations are needed. Verify healthz, hashed fallback, original photo URLs and credits, both regions, search, publisher links, and eligible AI results. If checks fail, restore the recorded successful Render deploy using Rollback, verify health and static assets, and revert the release in Git before the next deploy. No database restoration is required for this change.
