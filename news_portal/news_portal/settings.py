@@ -44,7 +44,8 @@ if not DEBUG:
 
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
 GEMINI_MODEL = os.getenv('GEMINI_MODEL')
-NEWS_API_KEY = os.getenv('NEWS_API_KEY') if DEBUG or os.getenv('NEWSAPI_PRODUCTION_ALLOWED') == 'true' else None
+NEWSAPI_ENABLED = DEBUG or os.getenv('NEWSAPI_PRODUCTION_ALLOWED') == 'true'
+NEWS_API_KEY = os.getenv('NEWS_API_KEY') if NEWSAPI_ENABLED else None
 WEATHER_API_KEY = os.getenv('WEATHER_API_KEY')
 AI_SESSION = int(os.getenv('AI_SESSION',4))
 AI_IP = int(os.getenv('AI_IP',8))
@@ -233,3 +234,25 @@ YOUTUBE_DAILY_SEARCHES = int(os.getenv('YOUTUBE_DAILY_SEARCHES', 78))
 YOUTUBE_DAILY_REQUESTS = int(os.getenv('YOUTUBE_DAILY_REQUESTS', 900))
 YOUTUBE_CHANNEL_FILE = BASE_DIR / 'youtube_channels.txt'
 YOUTUBE_STATE_DIR = BASE_DIR / '.youtube'
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+        'django.security.csrf': {
+            'handlers': ['console'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+    },
+}
