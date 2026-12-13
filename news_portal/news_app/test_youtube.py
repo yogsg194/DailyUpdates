@@ -12,7 +12,7 @@ from .services import youtube_service as yt
 
 
 @override_settings(YOUTUBE_API_KEY='mock-key', YOUTUBE_DAILY_SEARCHES=78,
-                   YOUTUBE_DAILY_REQUESTS=900, NEWS_API_KEY='')
+                   YOUTUBE_DAILY_REQUESTS=900, NEWS_PROVIDER='newsapi', NEWS_API_KEY='')
 class Broadcasts(TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

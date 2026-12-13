@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 import requests
 from django.conf import settings
 from django.core.files import locks
+from .diagnostics import report
 
 VIDEO = re.compile(r'[A-Za-z0-9_-]{11}')
 CHANNEL = re.compile(r'UC[A-Za-z0-9_-]{22}')
@@ -54,21 +55,26 @@ class Quota(Failure):
 
 
 def api(resource, **params):
+    response = None
     try:
         response = requests.get('https://www.googleapis.com/youtube/v3/' + resource,
                                 headers={'X-Goog-Api-Key': settings.YOUTUBE_API_KEY},
                                 params=params, timeout=(3, 5), allow_redirects=False)
-        if response.status_code == 429:
-            raise Quota
-        if response.status_code == 403 and any(
+        if response.status_code == 429 or response.status_code == 403 and any(
                 reason in response.text for reason in ('quotaExceeded', 'dailyLimitExceeded', 'rateLimitExceeded')):
+            report('youtube', 'quota', response.status_code)
             raise Quota
         response.raise_for_status()
         items = response.json().get('items')
         if not isinstance(items, list) or not all(isinstance(x, dict) for x in items):
+            report('youtube', 'invalid_response', response.status_code)
             raise Failure
         return items
+    except requests.Timeout:
+        report('youtube', 'timeout')
+        raise Failure from None
     except (requests.RequestException, ValueError, AttributeError):
+        report('youtube', 'upstream_failure', getattr(response, 'status_code', None))
         raise Failure from None
 
 
@@ -231,6 +237,7 @@ def listing(update=False, manual_request=False):
         allowed = channels()
         state = read_state()
         if not settings.YOUTUBE_API_KEY or not allowed:
+            report('youtube', 'missing_config')
             message = 'Automatic discovery is unavailable.'
         elif update:
             with writer() as acquired:
@@ -249,7 +256,8 @@ def listing(update=False, manual_request=False):
                             state['exhausted'] = True
                             message = 'Daily YouTube allowance reached. Showing saved listings.'
                         except (Failure, TypeError, AttributeError, KeyError, ValueError):
-                            state['retry'] = now + 300
+                            if now >= state.get('retry', 0):
+                                state['retry'] = now + 300
                             message = 'YouTube is temporarily unavailable. Showing saved listings.'
                         save(state)
         checked = state.get('checked', 0)
@@ -262,4 +270,5 @@ def listing(update=False, manual_request=False):
         return dict(rows=rows, checked=checked, fresh=fresh, notice=message,
                     next_check=state.get('next_check', 0))
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        report('youtube', 'state_unavailable')
         return dict(rows=[], checked=0, fresh=False, notice='The channel guide is unavailable.')

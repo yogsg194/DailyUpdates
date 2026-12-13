@@ -18,8 +18,8 @@ services:
         generateValue: true
       - key: SITE_ID
         value: "1"
-      - key: NEWSAPI_PRODUCTION_ALLOWED
-        value: "false"
+      - key: NEWS_PROVIDER
+        value: "rss"
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
       - key: DATABASE_URL

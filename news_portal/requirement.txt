@@ -13,3 +13,4 @@ psycopg[binary]>=3.2.6,<4
 cloudinary>=1.44,<2
 redis>=6,<9
 certifi
+defusedxml==0.7.1

@@ -1,6 +1,6 @@
 # DailyUpdates
 
-A Django news reader with publisher links, a multilingual AI assistant, city forecasts, live YouTube channels and community writing. The home edition uses US top headlines from NewsAPI. Search filters that edition locally. Featured order reflects the feed and does not measure popularity.
+A Django news reader with publisher links, a multilingual AI assistant, city forecasts, live YouTube channels and community writing. The home edition merges Global Voices worldwide and India RSS headlines, newest first. Search filters that edition locally. Featured order reflects the feed and does not measure popularity.
 
 ## Run a local copy
 
@@ -23,7 +23,7 @@ Use .env.example as a guide. Create .env beside manage.py **only if absent**. Pr
 | DJANGO_SECRET_KEY | Generate a unique random value locally with Django's get_random_secret_key. Keep it stable. The debug fallback changes on restart and invalidates sessions. Required in production. |
 | DEBUG / ALLOWED_HOSTS | Use true only for local development. Comma-separated host names without spaces. |
 | SITE_ID | Defaults to 2 for local development. Match the Sites record on a fresh installation. |
-| NEWS_API_KEY | Obtain a key from [NewsAPI](https://newsapi.org/register). Enables the edition, categories and AI grounding. Politics uses keyword filtering. |
+| NEWS_PROVIDER / NEWS_API_KEY | RSS is the default and needs no key. Only local DEBUG development can select newsapi with a key for a headline preview. |
 | WEATHER_API_KEY | Get a key from [WeatherAPI](https://www.weatherapi.com/). Requests up to seven days. Available days depend on the plan. |
 | GEMINI_API_KEY / GEMINI_MODEL | Use a private [Google AI Studio](https://aistudio.google.com/) key and the exact enabled model ID. The example uses gemini-3.5-flash-lite. There is no model fallback. |
 
@@ -66,7 +66,7 @@ Publish a blog with a JPEG, PNG or WebP image up to 5 MB and 20 megapixels. Exis
 | news_portal/settings.py and urls.py | Environment, middleware and routing |
 | news_app/models.py and migrations/ | SQLite-backed accounts, posts, comments and streams |
 | news_app/views.py | Page views, forms, session checks and weather display |
-| news_app/services/ | NewsAPI, WeatherAPI, Gemini, caches and request limits |
+| news_app/services/ | RSS, optional development NewsAPI, WeatherAPI, Gemini, caches and request limits |
 | Template/ | Shared Django templates, page layouts and components |
 | news_app/static/global.css and global.js | Theme, responsive components, motion, native dialogs and interactions |
 | Statics/ | Uploaded media |
@@ -137,7 +137,7 @@ The build installs requirements, checks Django and dependencies, collects static
 | ALLOWED_HOSTS / CSRF_TRUSTED_ORIGINS | Render supplies RENDER_EXTERNAL_HOSTNAME automatically. Its exact host and HTTPS origin are included. For custom domains add explicit comma-separated hostnames and corresponding HTTPS origins, without trailing slashes. |
 | SITE_ID | 1 for a new production database. Verify the actual ID in admin. |
 | WEATHER_API_KEY / YOUTUBE_API_KEY | Server keys restricted to the appropriate APIs. Provide during Blueprint setup. |
-| NEWS_API_KEY / NEWSAPI_PRODUCTION_ALLOWED | Leave the key unset and flag false unless your plan and content rights permit public use. With permission set the key and the flag to true. |
+| NEWS_PROVIDER | Optional. Render always uses rss. Remove obsolete NEWSAPI_PRODUCTION_ALLOWED and NEWS_API_KEY from Render. |
 | GEMINI_MODEL / GEMINI_API_KEY | gemini-3.5-flash-lite or your enabled model. Add the secret separately only for an eligible audience, region and content license. |
 | CACHE_URL | Optional trusted Redis URL as described above |
 | AI_SESSION / AI_IP / AI_DAILY | Defaults 4 / 8 per minute and 20 generation attempts per UTC day |
@@ -183,7 +183,21 @@ Rehearse on a separate empty Neon branch. In the production CLI subshell above r
 ### Free-use limits and troubleshooting
 
 - [Render Free](https://render.com/docs/free) can sleep after 15 minutes of inactivity. Expect cold starts. Neon can suspend idle compute. Free storage, network and API allowances are finite.
-- [NewsAPI Developer](https://newsapi.org/pricing) is for development only. This app cannot infer your subscription from the key. Without licensed news, headlines and news-grounded Gemini answers are unavailable. For an eligible noncommercial portfolio consider [The Guardian Open Platform](https://open-platform.theguardian.com/access/). It needs a separate adapter, attribution and a rights review before sending excerpts to AI. Its key cannot be used as a NewsAPI key.
+- [NewsAPI Developer](https://newsapi.org/pricing) is for development only. Production ignores legacy overrides. Gemini is disabled for the development NewsAPI preview.
 - [Gemini API terms](https://ai.google.dev/gemini-api/terms) include age, audience, territory and data-use conditions. Unpaid usage is unsuitable for a world-accessible AI client where paid service is required, including the EEA, Switzerland and UK. Do not enable Gemini on a site likely to be used by minors. Keep the key unset unless the audience and use comply. Verify WeatherAPI and YouTube attribution and permitted use before publishing.
 - For missing static assets, check build logs and the exact Linux filename case. For 400/403 errors check host and CSRF lists and the browser origin. For OAuth redirect mismatch compare the complete URI and site ID. For failed uploads verify the Cloudinary environment, image type and 5 MB limit. For database failures check Neon hostname, credentials, URL encoding and certificate trust. Never disable TLS verification.
 - Run `python check_production.py` locally in the deployment environment for offline production settings, redirect, static delivery, database driver and mocked image checks. This writes generated staticfiles/ only. Never run Django tests with real production database settings.
+
+## RSS sources and reuse
+
+The homepage, Topics and General combine [worldwide](https://globalvoices.org/feed/) and [India](https://globalvoices.org/-/world/south-asia/india/feed/) stories. The fixed Global Voices topic feeds in news_app/services/rss.py cover technology, economics and business, sport, film and music (Entertainment), science, health and politics. All ten feeds returned usable articles on 13 December 2026. These are editorial features as well as news. Topics can go weeks without updates. Dates are UTC.
+
+[Global Voices guidelines](https://globalvoices.org/about/global-voices-attribution-policy/) permit redistribution and adaptation of original text under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) unless otherwise stated. Cards credit the RSS author, link the original and mark excerpts. Gemini receives short attributed feed text for adaptations under this general permission. There is no separate AI endorsement. Never reuse third-party images or send full article bodies. The reader uses cover.svg and skips missing credits and common rights exceptions. Automated checks cannot detect every exception. Review the terms and feeds periodically and remove disputed items from cache. The publisher invites contact for regular republication.
+
+Only requested sections refresh, at most two feeds per cold page. Successful feeds cache for one hour, failures for five minutes, with last good data retained for up to six hours. Story references cache for two hours and may expire earlier on eviction or restart. No scheduler or additional service is required. A publisher outage affects all sections after cache expiry.
+
+Run `python manage.py test` and `python check_production.py` offline. For a live read-only check, run
+
+```sh
+python manage.py shell -c "from news_app.services.rss import ALLOWED, download; print([(url, len(download(url))) for url in sorted(ALLOWED)])"
+```

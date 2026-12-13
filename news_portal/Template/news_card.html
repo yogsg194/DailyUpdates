@@ -1,3 +1,4 @@
 <article {% if hero %}class="hero"{% endif %}><img {% if not hero %}loading="lazy"{% endif %} src="{{ a.image }}" alt="{{ a.title }}"><div>
-<b class="badge">{{ a.category }}</b><h3>{{ a.title }}</h3><p>{{ a.description|truncatewords:26 }}</p><small>{{ a.publisher }} · {{ a.date }}</small>
-<div class="row"><a class="primary" href="{{ a.url }}">Read {% if hero %}Full Story{% else %}More{% endif %} ↗</a><button data-id="{{ a.id }}">✦ Summarize with AI</button></div></div></article>
+{% if rss_news %}<small><a href="{{ a.url }}">{{ a.publisher }}</a> &middot; <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> &middot; Excerpt</small><br>{% endif %}
+<b class="badge">{{ a.category }}</b><h3>{{ a.title }}</h3><p>{{ a.description|truncatewords:26 }}</p><small>{% if not rss_news %}{{ a.publisher }} &middot; {% endif %}{{ a.date }}</small>
+<div class="row"><a class="primary" href="{{ a.url }}">Read {% if hero %}Full Story{% else %}More{% endif %} ↗</a>{% if rss_news %}<button data-id="{{ a.id }}">✦ Summarize with AI</button>{% endif %}</div></div></article>

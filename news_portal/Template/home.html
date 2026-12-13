@@ -2,7 +2,7 @@
 {% block cont %}
 <div class="row mast"><div><small>{% now "l, j F Y" %}</small><h1>The daily edit<span>.</span></h1></div>
 <form class="row"><input type="search" name="q" aria-label="Search headlines" value="{{ query }}" placeholder="Search this edition"><button>Search</button></form></div>
-{% if articles %}<div class="ticker row"><strong class="live">Breaking news</strong><div><section>{% for a in articles %}<a href="{{ a.url }}">{{ a.title }}</a> ✦ {% endfor %}</section></div><button id="pause">Pause</button></div>
+{% if articles %}<div class="ticker row"><strong class="live">Headlines</strong><div><section>{% for a in articles %}<a href="{{ a.url }}">{{ a.title }}</a> ✦ {% endfor %}</section></div><button id="pause">Pause</button></div>
 <div class="split"><div><div id="slides">{% for a in articles|slice:":4" %}{% include 'news_card.html' with hero=True %}{% endfor %}</div>
 <div class="row"><button data-step="-1" aria-label="Previous story">←</button><output id="position">1</output><button data-step="1" aria-label="Next story">→</button></div></div>
 <aside class="panel"><small>THE SHORTLIST</small><h2>Featured</h2>{% for a in articles|slice:":5" %}<a class="rank" href="{{ a.url }}"><span>0{{ forloop.counter }}</span><div>{{ a.title|truncatechars:70 }}<small>{{ a.category }} · {{ a.publisher }}</small></div><img alt="" src="{{ a.image }}"></a>{% endfor %}</aside></div>{% else %}<section class="panel empty">

@@ -10,14 +10,14 @@ from django.test import Client, TestCase, override_settings
 from .models import BlogPost, LiveStream
 from .services.news import news, CATEGORIES
 
-ROW = dict(url='https://example.org/story',title='Science report',source={'name':'Wire'},
+ROW = dict(url='https://globalvoices.org/2026/01/01/story/',title='Science report',source={'name':'Wire'},
            publishedAt='2026-01-01T12:00:00Z',description='A laboratory report.')
 DATA = dict(articles=[ROW],location=dict(localtime='2026-01-01 12:00',name='Mumbai'),
             current=dict(condition=dict(text='Rain'),temp_c=22,humidity=55,feelslike_c=24),
             forecast=dict(forecastday=[{'date':'2026-01-01'}]))
 
 
-@override_settings(YOUTUBE_API_KEY='',NEWS_API_KEY='test',WEATHER_API_KEY='test',GEMINI_API_KEY='test',
+@override_settings(YOUTUBE_API_KEY='',NEWS_PROVIDER='rss',NEWS_API_KEY=None,WEATHER_API_KEY='test',GEMINI_API_KEY='test',
                    GEMINI_MODEL='test',AI_SESSION=10,AI_IP=20,AI_DAILY=30,
                    CACHES={'default':{'BACKEND':'django.core.cache.backends.locmem.LocMemCache'}})
 class Portal(TestCase):
@@ -29,6 +29,14 @@ class Portal(TestCase):
         http = patch('news_app.services.news.requests.get')
         self.http = http.start()
         self.http.return_value.json.return_value = DATA
+        response = self.http.return_value.__enter__.return_value
+        response.status_code = 200
+        response.headers = {'Content-Type': 'application/rss+xml'}
+        response.iter_content.return_value = [b'''<rss xmlns:dc="http://purl.org/dc/elements/1.1/">
+            <channel><item><title>Science report</title><dc:creator>Reporter</dc:creator>
+            <link>https://globalvoices.org/2026/01/01/story/</link>
+            <pubDate>Thu, 01 Jan 2026 12:00:00 GMT</pubDate>
+            <description>A laboratory report.</description></item></channel></rss>''']
         ai = patch('news_app.services.ai.generate',return_value='Summary')
         self.generate = ai.start()
         self.addCleanup(http.stop)
@@ -38,9 +46,12 @@ class Portal(TestCase):
         return self.client.post('/api/ai/'+path+'/',data,content_type='application/json')
 
     def test_home(self):
-        self.assertContains(self.client.get('/'),'Science report')
+        page = self.client.get('/')
+        self.assertTrue(page.context['configured'])
+        self.assertContains(page, 'CC BY 3.0')
+        self.assertContains(page, 'Science report')
         self.assertNotContains(self.client.get('/?q=other'),'Science report')
-        self.http.assert_called_once()
+        self.assertEqual(self.http.call_count, 2)
         self.generate.assert_not_called()
 
     def test_categories(self):
@@ -97,6 +108,14 @@ class Portal(TestCase):
         self.post(message='Explain',language='Hinglish')
         self.assertTrue(self.generate.call_args.args[0]['history'])
 
+    @override_settings(NEWS_PROVIDER='newsapi', NEWSAPI_ENABLED=True, NEWS_API_KEY='test')
+    def test_development_preview_excluded_from_ai(self):
+        ref = news()[0]['id']
+        self.assertEqual(self.post('summarize', id=ref).status_code, 503)
+        self.assertEqual(self.post(message='Science').status_code, 503)
+        self.assertEqual(self.post('briefing/refresh').status_code, 503)
+        self.generate.assert_not_called()
+
     def test_summary(self):
         ref=news()[0]['id']
         for _ in range(2):
@@ -117,7 +136,7 @@ class Portal(TestCase):
         self.assertEqual(Client(enforce_csrf_checks=True).post('/api/ai/chat/').status_code,403)
         self.generate.assert_not_called()
 
-    @override_settings(GEMINI_API_KEY='',NEWS_API_KEY='',WEATHER_API_KEY='')
+    @override_settings(NEWS_PROVIDER='newsapi',GEMINI_API_KEY='',NEWS_API_KEY='',WEATHER_API_KEY='')
     def test_missing(self):
         self.assertEqual(self.post(message='hello').status_code,503)
         self.assertContains(self.client.get('/'),'No headlines')
@@ -171,6 +190,7 @@ class Portal(TestCase):
         self.client=Client()
         self.assertEqual(self.post(message='sports').status_code,429)
 
+    @override_settings(NEWS_PROVIDER='newsapi', NEWSAPI_ENABLED=True, NEWS_API_KEY='test')
     def test_unsafe_sources(self):
         self.http.return_value.json.return_value={'articles':[dict(ROW,url='javascript:alert(1)'), None]}
         self.assertEqual(news(),[])

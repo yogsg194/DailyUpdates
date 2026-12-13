@@ -44,7 +44,9 @@ if not DEBUG:
 
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
 GEMINI_MODEL = os.getenv('GEMINI_MODEL')
-NEWSAPI_ENABLED = DEBUG or os.getenv('NEWSAPI_PRODUCTION_ALLOWED') == 'true'
+# Production always uses RSS, including hosts with legacy NewsAPI flags.
+NEWSAPI_ENABLED = DEBUG and os.getenv('NEWS_PROVIDER', 'rss').lower() == 'newsapi'
+NEWS_PROVIDER = 'newsapi' if NEWSAPI_ENABLED else 'rss'
 NEWS_API_KEY = os.getenv('NEWS_API_KEY') if NEWSAPI_ENABLED else None
 WEATHER_API_KEY = os.getenv('WEATHER_API_KEY')
 AI_SESSION = int(os.getenv('AI_SESSION',4))

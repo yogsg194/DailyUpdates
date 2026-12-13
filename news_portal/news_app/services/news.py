@@ -5,6 +5,9 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 
+from .diagnostics import report
+from .rss import edition
+
 CATEGORIES = 'technology business sports entertainment science health general politics'.split()
 validate_url = URLValidator(schemes=['https', 'http'])
 
@@ -22,18 +25,32 @@ def safe(value):
 
 
 def fetch(url, params, headers=None):
+    provider = 'newsapi' if url.startswith('https://newsapi.org/') else 'weather'
+    response = None
     try:
         response = requests.get(url, params=params, headers=headers, timeout=6, allow_redirects=False)
         response.raise_for_status()
         data = response.json()
-        return data if isinstance(data, dict) else {}
+        if isinstance(data, dict) and 'error' not in data:
+            return data
+        report(provider, 'invalid_response', response.status_code)
+    except requests.Timeout:
+        report(provider, 'timeout')
     except (requests.RequestException, ValueError):
-        return {}
+        report(provider, 'upstream_failure', getattr(response, 'status_code', None))
+    return {}
 
 
 def news(category=''):
-    key = 'edition:' + category
+    if settings.NEWS_PROVIDER == 'rss':
+        return edition(category)
+    if not settings.NEWSAPI_ENABLED:
+        report('newsapi', 'production_disabled')
+        return []
+    key = 'newsapi:edition:' + category
     result = cache.get(key)
+    if result is None and not settings.NEWS_API_KEY:
+        report('newsapi', 'missing_config')
     if result is not None or not settings.NEWS_API_KEY:
         return result or []
     params = dict(country='us', pageSize=20)
@@ -56,7 +73,6 @@ def news(category=''):
                     date=(row.get('publishedAt') or '')[:16].replace('T',' '),
                     category=category or 'Top news', url=row['url'])
         item['id'] = digest(item)
-        cache.set('article:' + item['id'], item, 7200)
         result.append(item)
     cache.set(key, result, 1800 if result else 90)
     return result
@@ -65,6 +81,8 @@ def news(category=''):
 def forecast(city):
     key = 'forecast:' + digest(city.lower())
     data = cache.get(key)
+    if data is None and not settings.WEATHER_API_KEY:
+        report('weather', 'missing_config')
     if data is None and settings.WEATHER_API_KEY and 0 < len(city) <= 90:
         data = fetch('https://api.weatherapi.com/v1/forecast.json',
                      dict(key=settings.WEATHER_API_KEY, q=city, days=7))

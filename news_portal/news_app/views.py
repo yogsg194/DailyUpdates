@@ -34,14 +34,14 @@ def layout(request):
                                       name=request.session['user_name']).first()
         if account:
             name, email = account.name, account.email
-    return dict(reader=name, address=email, categories=CATEGORIES, max_input=settings.AI_INPUT,
+    return dict(rss_news=settings.NEWS_PROVIDER == "rss", reader=name, address=email, categories=CATEGORIES, max_input=settings.AI_INPUT,
                 navigation=[('/', 'Home'), ('/stories', 'Topics'), ('/weather', 'Weather'), ('/live/', 'Live')])
 
 
 def home(request):
     query = request.GET.get('q', '').strip()[:100]
     items = [a for a in news() if query.lower() in (a['title']+' '+a['description']).lower()]
-    return render(request, 'home.html', dict(guide=guide(), query=query, articles=items, configured=bool(settings.NEWS_API_KEY),
+    return render(request, 'home.html', dict(guide=guide(), query=query, articles=items, configured=settings.NEWS_PROVIDER == 'rss' or bool(settings.NEWS_API_KEY),
                                                blogs=BlogPost.objects.order_by('-created_at')[:8]))
 
 

@@ -162,7 +162,9 @@ async function ask(mode,message='',id='',refresh=false){
     if(result.error){box.textContent=result.error;return}
     if(brief)$('#brief').textContent='Refresh briefing';
     else reset=mode!=='chat';
-    box.textContent=result.answer;
+    box.textContent='';
+    const license=add(box,'a','AI adaptation of Global Voices excerpts (CC BY 3.0)');
+    license.href='https://creativecommons.org/licenses/by/3.0/';
     add(box,'small','AI · Based on limited excerpts · '+new Date(result.updated*1000).toLocaleString());
     for(const source of result.sources){
       const a=add(box,'a',[source.publisher,source.date,source.title].filter(Boolean).join(' · ')+' ↗');
@@ -170,8 +172,9 @@ async function ask(mode,message='',id='',refresh=false){
       a.target='_blank';
       a.rel='noopener noreferrer';
     }
+    add(box,'p',result.answer);
     const button=add(box,'button','Copy summary');
-    button.onclick=()=>copy(button,result.answer);
+    button.onclick=()=>copy(button,[result.answer,license.textContent,license.href,...result.sources.map(s=>s.publisher+' '+s.title+' '+s.url)].join('\n'));
     if(mode==='summarize'){
       add(box,'button','Explain simply').onclick=()=>{story=id;ask('chat','Explain this story simply',id)};
     }

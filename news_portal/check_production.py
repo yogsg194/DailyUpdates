@@ -1,5 +1,6 @@
 """Offline production smoke test. Run directly with the deployment dependencies."""
 import os
+import certifi
 import secrets
 from unittest.mock import patch
 
@@ -7,7 +8,7 @@ HOST = 'dailyupdates-test.onrender.com'
 os.environ.update(
     DJANGO_SETTINGS_MODULE='news_portal.settings', RENDER_EXTERNAL_HOSTNAME=HOST,
     DJANGO_SECRET_KEY=secrets.token_urlsafe(64), DEBUG='true', CACHE_URL='',
-    ALLOWED_HOSTS='', CSRF_TRUSTED_ORIGINS='', NEWSAPI_PRODUCTION_ALLOWED='false',
+    ALLOWED_HOSTS='', CSRF_TRUSTED_ORIGINS='', NEWS_PROVIDER='newsapi', NEWSAPI_PRODUCTION_ALLOWED='true',
     DATABASE_URL='postgresql://tester:placeholder@db.invalid/test?sslmode=require&channel_binding=require',
     CLOUDINARY_URL='cloudinary://12345:placeholder@samplecloud',
     NEWS_API_KEY='placeholder', GEMINI_API_KEY='', WEATHER_API_KEY='', YOUTUBE_API_KEY='',
@@ -25,11 +26,16 @@ from django.test import Client
 from django.urls import reverse
 
 assert not settings.DEBUG and not settings.NEWS_API_KEY
+from news_app.services.news import news
+assert settings.NEWS_PROVIDER == 'rss' and not settings.NEWSAPI_ENABLED
+with patch('news_app.services.news.edition', return_value=[{'title': 'Offline fixture'}]) as rss:
+    assert news()[0]['title'] == 'Offline fixture'
+    rss.assert_called_once_with('')
 assert HOST in settings.ALLOWED_HOSTS and 'https://' + HOST in settings.CSRF_TRUSTED_ORIGINS
 assert settings.SESSION_COOKIE_SECURE and settings.CSRF_COOKIE_SECURE
 assert connection.vendor == 'postgresql'
 params = connection.get_connection_params()
-assert params['sslmode'] == 'verify-full' and params['sslrootcert'] == 'system'
+assert params['sslmode'] == 'verify-full' and params['sslrootcert'] == certifi.where()
 assert params['channel_binding'] == 'require'
 assert reverse('google_callback') == '/accounts/google/login/callback/'
 call_command('check', deploy=True)
